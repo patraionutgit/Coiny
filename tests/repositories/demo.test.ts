@@ -3,6 +3,7 @@
  */
 import { seedDemo } from '@/db/demo';
 import type { AppDb } from '@/db/types';
+import { biggestChange } from '@/domain/insights';
 import { monthRange, lastMonths } from '@/domain/periods';
 import type { View } from '@/domain/transfers';
 import { getPrimaryAccount, listAccountsWithBalances, netWorthOf } from '@/repositories/accounts';
@@ -129,6 +130,12 @@ describe('demo data matches the mock-ups', () => {
   it('vendor suggestions', () => {
     expect(suggestVendors(db, '').map((v) => v.name)).toEqual(['Lidl', 'Kaufland', 'Mega Image']);
     expect(suggestVendors(db, 'rest').map((v) => v.name)).toEqual(['Restaurant La Mama']);
+  });
+
+  it('Acasă insight compares with October', () => {
+    const oct = monthRange({ year: 2026, month: 10 });
+    const insight = biggestChange(categoryTotals(db, NOV, 'expense'), categoryTotals(db, oct, 'expense'));
+    expect(insight).toMatchObject({ name: 'Mâncare', percent: 22, direction: 'less' });
   });
 
   it('settings', () => {

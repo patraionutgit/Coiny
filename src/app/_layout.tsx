@@ -34,6 +34,8 @@ function RootStack() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="category/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="settings/index" options={{ animation: 'slide_from_right' }} />
         {['transaction/new', 'transaction/[id]', 'transaction/copy', 'transfer/new'].map((name) => (
           <Stack.Screen key={name} name={name} options={sheetOptions} />
         ))}

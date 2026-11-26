@@ -138,13 +138,20 @@ export function seedDemo(db: AppDb): void {
     const grocers = ['Lidl', 'Kaufland', 'Mega Image'];
     for (const [i, h] of HISTORY.entries()) {
       const day = (d: number) => `${toLocalDate(2026, h.month, d)}T12:00`;
-      const transport = h.month === 10 ? 63.4 : 80;
-      const home = h.month === 10 ? 40 : 200;
       expense(h.food * 0.6, 'Mâncare › Cumpărături', ing, day(5), grocers[i % grocers.length]);
       expense(h.food * 0.4, 'Mâncare › În oraș', ing, day(18));
-      expense(transport, 'Transport › Combustibil', ing, day(8));
-      expense(home, 'Casă › Utilități', ing, day(12));
-      expense(h.total - h.food - transport - home, 'Altele', ing, day(22));
+      if (h.month === 10) {
+        // October is split so the Acasă insight compares like-for-like categories
+        // (Mâncare −22% is the largest change; Transport −18% as in the mock-up).
+        expense(63.4, 'Transport › Combustibil', ing, day(8));
+        expense(170, 'Haine', ing, day(14));
+        expense(130, 'Cadouri', ing, day(20));
+        expense(h.total - h.food - 63.4 - 170 - 130, 'Sănătate › Farmacie', ing, day(24));
+      } else {
+        expense(80, 'Transport › Combustibil', ing, day(8));
+        expense(200, 'Casă › Utilități', ing, day(12));
+        expense(h.total - h.food - 280, 'Altele', ing, day(22));
+      }
     }
 
     // November 2026.

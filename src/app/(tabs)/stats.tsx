@@ -1,11 +1,5 @@
-import { t } from '@/i18n';
-import { EmptyState } from '@/ui/EmptyState';
-import { Screen } from '@/ui/Screen';
+import { StatsScreen } from '@/features/stats/StatsScreen';
 
-export default function StatsScreen() {
-  return (
-    <Screen title={t('stats.title')}>
-      <EmptyState emoji="📊" text={t('stats.empty')} />
-    </Screen>
-  );
+export default function StatsRoute() {
+  return <StatsScreen />;
 }

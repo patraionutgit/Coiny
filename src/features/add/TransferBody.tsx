@@ -1,15 +1,15 @@
 import { ArrowUpDown, CalendarDays, Pencil, Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { evaluate } from '@/domain/calculator';
 import { formatMoney, parseMoney } from '@/domain/money';
 import { t } from '@/i18n';
 import type { AccountWithBalance } from '@/repositories/accounts';
-import { Sheet } from '@/ui/Sheet';
+import { PromptSheet } from '@/ui/PromptSheet';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { fontFamily, radius, spacing } from '@/ui/tokens';
+import { radius, spacing } from '@/ui/tokens';
 
 import { useDraft } from './draft';
 import { FieldPill } from './fields';
@@ -59,63 +59,6 @@ function AccountCard({ label, account, onPress }: CardProps) {
         </Text>
       ) : null}
     </Pressable>
-  );
-}
-
-type PromptProps = {
-  visible: boolean;
-  title: string;
-  initial: string;
-  numeric?: boolean;
-  onSubmit: (value: string) => void;
-  onClose: () => void;
-};
-
-/** Small sheet with one text input (fee, note). */
-function PromptSheet({ visible, title, initial, numeric, onSubmit, onClose }: PromptProps) {
-  const { colors } = useTheme();
-  const [text, setText] = useState(initial);
-  return (
-    <Sheet visible={visible} onClose={onClose} title={title}>
-      <TextInput
-        autoFocus
-        value={text}
-        onChangeText={setText}
-        keyboardType={numeric ? 'decimal-pad' : 'default'}
-        accessibilityLabel={title}
-        onSubmitEditing={() => {
-          onSubmit(text);
-          onClose();
-        }}
-        style={{
-          minHeight: 48,
-          paddingHorizontal: 14,
-          borderRadius: 14,
-          borderWidth: 1,
-          borderColor: colors.borderStrong,
-          fontFamily: fontFamily['400'],
-          fontSize: 16,
-          color: colors.text,
-        }}
-      />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          onSubmit(text);
-          onClose();
-        }}
-        style={{
-          height: 48,
-          borderRadius: radius.md,
-          backgroundColor: colors.transferText,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Text variant="bodyStrong" color="onAccent">
-          {t('add.done')}
-        </Text>
-      </Pressable>
-    </Sheet>
   );
 }
 
@@ -186,6 +129,7 @@ export function TransferFields({ accounts, middle, dateLabel, onPickFrom, onPick
           visible
           title={prompt === 'fee' ? t('transfer.feePrompt') : t('add.noteLabel')}
           numeric={prompt === 'fee'}
+          color={colors.transferText}
           initial={
             prompt === 'fee' ? (draft.fee ? formatMoney(draft.fee, { currency: false }) : '') : draft.note
           }

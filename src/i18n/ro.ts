@@ -7,6 +7,7 @@ export const ro = {
   'tabs.stats': 'Statistici',
   'tabs.accounts': 'Conturi',
   'home.greeting': 'Bună, {name}',
+  'home.greetingAnon': 'Bună!',
   'home.balance': 'Sold cont curent',
   'home.empty': 'Încă nu ai nicio tranzacție luna aceasta.',
   'home.emptyCta': 'Adaugă prima tranzacție',
@@ -28,6 +29,8 @@ export const ro = {
   'summary.balance': 'Sold',
   'currency.suffix': 'lei',
   'a11y.amountNegative': 'minus {amount}',
+  'errors.database':
+    'Nu am putut deschide datele aplicației. Repornește aplicația; datele tale nu au fost șterse.',
 } as const;
 
 export type StringKey = keyof typeof ro;

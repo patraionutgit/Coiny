@@ -51,3 +51,28 @@ Newest at the bottom of each section.
   suggests. Native Android builds need Windows long paths enabled (`LongPathsEnabled=1`), because
   codegen object paths of `react-native-gesture-handler` exceed 260 characters. No build
   workarounds are kept in the repo.
+
+## Milestone 1 (data layer)
+
+- **Repositories are synchronous** (Drizzle `sync` mode on expo-sqlite; sql.js in tests). Screens
+  read through `useDbQuery`, which re-runs the query after every database write (expo-sqlite
+  change listener). Writes go through repository functions wrapped in DB transactions.
+- **Dates:** `occurred_at` is a local `YYYY-MM-DDTHH:mm` string; periods are half-open string
+  ranges, so comparisons never shift a day across time zones.
+- **Calculator:** evaluated left to right in integer bani, rounding half-up after each × and ÷.
+- **Transfers:** stored once; `src/domain/transfers.ts` signs them from a `View` (overview from
+  the primary account, or a single account). The same code serves the future account switcher.
+- **Sold pill:** includes transfers by default (decision 3), so the demo November Sold is
+  33.919,10 lei instead of the mock-up's 34.419,10 (which equals Venituri − Cheltuieli).
+  Turning `includeTransfersInSold` off gives the mock-up value.
+- **Demo data** (`EXPO_PUBLIC_SEED_DEMO=1` on an empty database, also used by tests): the
+  unspecified November expenses were split so Revolut Credit owes exactly 674,50 lei with
+  "De plată" 0 (all card spending is after the 30 Oct statement): Sănătate = Medic 31,40
+  (Portofel) + Farmacie 33 (card); Transport = Bolt 18 + Combustibil 34; ING's initial balance
+  absorbs the Apr–Oct history so it ends at 32.000 lei. Grocery vendors rotate so the top
+  suggestions are Lidl, Kaufland, Mega Image.
+- **Insight vs. mock-up:** with the spec's rule (largest % change among categories with ≥ 50 lei
+  last month) the demo insight is about Mâncare (−22%), not transport (−18%) as in the mock-up,
+  because Mâncare's history (310 → 240,50) is fixed by the spec. Spec wins for behaviour.
+- **Account name in rows:** the mock-up subtitle says "Card"; the demo card account is named
+  "Revolut Credit" (as on the Conturi mock-up), so rows will say that.

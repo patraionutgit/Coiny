@@ -26,6 +26,15 @@ Rules:
 - All UI copy comes from `src/i18n/ro.ts` through `t()`.
 - Colours, spacing, radii and type sizes come from `src/ui/tokens.ts` via `useTheme()`.
 
+## Data
+
+- `src/db/schema.ts` (Drizzle) → `npm run db:generate` writes SQL migrations to
+  `src/db/migrations/`. They are bundled as strings (`babel-plugin-inline-import` + the `sql`
+  Metro extension) and applied at start by `DatabaseProvider`.
+- `DatabaseProvider` runs migrations, seeds defaults (or demo data with
+  `EXPO_PUBLIC_SEED_DEMO=1`), and bumps a version on every write so `useDbQuery` re-runs.
+- Tests run the same migrations on an in-memory sql.js database (`tests/helpers/db.ts`).
+
 ## Navigation
 
 - Root `Stack` (`src/app/_layout.tsx`): loads Inter fonts, theme, gesture handler.

@@ -1,0 +1,237 @@
+import { and, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
+
+import { accounts, categories, transactions, vendors, type TransactionRow } from '@/db/schema';
+import type { AppDb } from '@/db/types';
+import { copyFields } from '@/domain/copy';
+import { datePart, type LocalDate, type LocalDateTime } from '@/domain/dates';
+import type { Bani } from '@/domain/money';
+import type { DateRange } from '@/domain/periods';
+import { effectOf, type Effect, type TransactionType, type View } from '@/domain/transfers';
+import { newId, nowUtc } from '@/utils/id';
+
+import { recordVendorUse } from './vendors';
+
+export type TransactionInput = {
+  type: TransactionType;
+  amount: Bani;
+  accountId: string;
+  toAccountId?: string | null;
+  fee?: Bani;
+  categoryId?: string | null;
+  vendorName?: string | null;
+  note?: string | null;
+  occurredAt: LocalDateTime;
+  receiptUri?: string | null;
+};
+
+export class TransactionValidationError extends Error {}
+
+function validate(input: TransactionInput): void {
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+    throw new TransactionValidationError('Amount must be a positive integer number of bani');
+  }
+  if (input.type === 'transfer') {
+    if (!input.toAccountId) throw new TransactionValidationError('Transfer needs a destination account');
+    if (input.toAccountId === input.accountId) {
+      throw new TransactionValidationError('Transfer accounts must differ');
+    }
+  } else if (!input.categoryId) {
+    throw new TransactionValidationError('Expense and income need a category');
+  }
+}
+
+function toColumns(db: AppDb, input: TransactionInput) {
+  const isTransfer = input.type === 'transfer';
+  const categoryId = isTransfer ? null : (input.categoryId ?? null);
+  return {
+    type: input.type,
+    amount: input.amount,
+    accountId: input.accountId,
+    toAccountId: isTransfer ? (input.toAccountId ?? null) : null,
+    fee: isTransfer ? (input.fee ?? 0) : 0,
+    categoryId,
+    vendorId: input.vendorName ? recordVendorUse(db, input.vendorName, categoryId) : null,
+    note: input.note?.trim() || null,
+    occurredAt: input.occurredAt,
+    receiptUri: input.receiptUri ?? null,
+  };
+}
+
+export function createTransaction(db: AppDb, input: TransactionInput): string {
+  validate(input);
+  const id = newId();
+  db.transaction((tx) => {
+    tx.insert(transactions)
+      .values({ id, ...toColumns(tx, input) })
+      .run();
+  });
+  return id;
+}
+
+export function updateTransaction(db: AppDb, id: string, input: TransactionInput): void {
+  validate(input);
+  db.transaction((tx) => {
+    tx.update(transactions)
+      .set({ ...toColumns(tx, input), updatedAt: nowUtc() })
+      .where(eq(transactions.id, id))
+      .run();
+  });
+}
+
+export function getTransaction(db: AppDb, id: string): TransactionRow | undefined {
+  return db.select().from(transactions).where(eq(transactions.id, id)).get();
+}
+
+export function deleteTransaction(db: AppDb, id: string): void {
+  db.update(transactions).set({ deletedAt: nowUtc() }).where(eq(transactions.id, id)).run();
+}
+
+/** Undo of a delete. */
+export function restoreTransaction(db: AppDb, id: string): void {
+  db.update(transactions).set({ deletedAt: null, updatedAt: nowUtc() }).where(eq(transactions.id, id)).run();
+}
+
+/** "Copiază pe altă zi": new row on `targetDate`, same time and fields, no receipt. */
+export function copyTransactionToDate(db: AppDb, id: string, targetDate: LocalDate): string {
+  const original = getTransaction(db, id);
+  if (!original) throw new TransactionValidationError(`Transaction ${id} not found`);
+  const fields = {
+    id: original.id,
+    type: original.type,
+    amount: original.amount,
+    accountId: original.accountId,
+    toAccountId: original.toAccountId,
+    fee: original.fee,
+    categoryId: original.categoryId,
+    vendorId: original.vendorId,
+    note: original.note,
+    occurredAt: original.occurredAt,
+    receiptUri: original.receiptUri,
+  };
+  const newRowId = newId();
+  db.insert(transactions)
+    .values({ ...copyFields(fields, targetDate), id: newRowId })
+    .run();
+  return newRowId;
+}
+
+export type TransactionListItem = {
+  id: string;
+  type: TransactionType;
+  amount: Bani;
+  fee: Bani;
+  accountId: string;
+  toAccountId: string | null;
+  occurredAt: LocalDateTime;
+  note: string | null;
+  receiptUri: string | null;
+  accountName: string;
+  accountEmoji: string;
+  toAccountName: string | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryEmoji: string | null;
+  categoryTint: string | null;
+  parentCategoryId: string | null;
+  parentCategoryName: string | null;
+  vendorName: string | null;
+  effect: Effect;
+};
+
+export type ListFilter = { range: DateRange; view: View; categoryId?: string };
+
+/** Transactions in a date range visible in the view, newest first, with display fields joined. */
+export function listTransactions(db: AppDb, { range, view, categoryId }: ListFilter): TransactionListItem[] {
+  const accountFilter =
+    view.kind === 'account'
+      ? or(eq(transactions.accountId, view.accountId), eq(transactions.toAccountId, view.accountId))
+      : undefined;
+  const categoryFilter = categoryId
+    ? or(eq(transactions.categoryId, categoryId), eq(categories.parentId, categoryId))
+    : undefined;
+
+  const rows = db
+    .select({ t: transactions, vendorName: vendors.name })
+    .from(transactions)
+    .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .leftJoin(vendors, eq(transactions.vendorId, vendors.id))
+    .where(
+      and(
+        isNull(transactions.deletedAt),
+        gte(transactions.occurredAt, range.start),
+        lt(transactions.occurredAt, range.end),
+        accountFilter,
+        categoryFilter,
+      ),
+    )
+    .orderBy(desc(transactions.occurredAt), desc(transactions.createdAt))
+    .all();
+
+  // Accounts and categories are small tables: look names up in memory.
+  const accountById = new Map(
+    db
+      .select()
+      .from(accounts)
+      .all()
+      .map((a) => [a.id, a]),
+  );
+  const categoryById = new Map(
+    db
+      .select()
+      .from(categories)
+      .all()
+      .map((c) => [c.id, c]),
+  );
+
+  return rows
+    .map(({ t, vendorName }) => {
+      const account = accountById.get(t.accountId);
+      const category = t.categoryId ? categoryById.get(t.categoryId) : undefined;
+      const parent = category?.parentId ? categoryById.get(category.parentId) : undefined;
+      return {
+        id: t.id,
+        type: t.type,
+        amount: t.amount,
+        fee: t.fee,
+        accountId: t.accountId,
+        toAccountId: t.toAccountId,
+        occurredAt: t.occurredAt,
+        note: t.note,
+        receiptUri: t.receiptUri,
+        accountName: account?.name ?? '',
+        accountEmoji: account?.emoji ?? '',
+        toAccountName: t.toAccountId ? (accountById.get(t.toAccountId)?.name ?? null) : null,
+        categoryId: t.categoryId,
+        categoryName: category?.name ?? null,
+        // Subcategories show the parent's emoji and tint.
+        categoryEmoji: (parent ?? category)?.emoji ?? null,
+        categoryTint: (parent ?? category)?.tint ?? null,
+        parentCategoryId: parent?.id ?? null,
+        parentCategoryName: parent?.name ?? null,
+        vendorName,
+        effect: effectOf(t, view),
+      };
+    })
+    .filter((item) => item.effect.visible);
+}
+
+export type DayGroup = { date: LocalDate; total: Bani; items: TransactionListItem[] };
+
+/** Groups a newest-first list by day with each day's signed total. */
+export function groupByDay(items: readonly TransactionListItem[]): DayGroup[] {
+  const groups: DayGroup[] = [];
+  for (const item of items) {
+    const date = datePart(item.occurredAt);
+    let group = groups[groups.length - 1];
+    if (!group || group.date !== date) groups.push((group = { date, total: 0, items: [] }));
+    group.items.push(item);
+    if (item.effect.countsInTotal) group.total += item.effect.signed;
+  }
+  return groups;
+}
+
+/** Row title: vendor, else note, else category (subcategory shown as "Parent › Sub"). */
+export function rowTitle(item: TransactionListItem): string {
+  if (item.type === 'transfer') return `${item.accountName} → ${item.toAccountName ?? ''}`;
+  return item.vendorName ?? item.note ?? item.categoryName ?? '';
+}

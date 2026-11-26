@@ -12,7 +12,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DatabaseProvider } from '@/db/DatabaseProvider';
+import { t } from '@/i18n';
+import { EmptyState } from '@/ui/EmptyState';
 import { ThemeProvider, useTheme } from '@/ui/theme';
+
+function DatabaseError({ message }: { message: string }) {
+  console.error('Database migration failed:', message);
+  return <EmptyState emoji="⚠️" text={t('errors.database')} />;
+}
 
 SplashScreen.preventAutoHideAsync();
 
@@ -51,7 +59,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider mode="light">
-        <RootStack />
+        <DatabaseProvider onError={(error) => <DatabaseError message={error.message} />}>
+          <RootStack />
+        </DatabaseProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

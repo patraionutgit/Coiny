@@ -1,0 +1,60 @@
+import { eq } from 'drizzle-orm';
+
+import { settings } from '@/db/schema';
+import type { AppDb } from '@/db/types';
+
+export type Settings = {
+  mainCurrency: string;
+  monthStartDay: number;
+  /** 1 = Monday, 0 = Sunday. */
+  weekStart: number;
+  theme: 'system' | 'light' | 'dark';
+  accent: string;
+  showSwipeHint: boolean;
+  includeTransfersInSold: boolean;
+  lastUsedAccountId: string | null;
+  profileName: string;
+  onboardingDone: boolean;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  mainCurrency: 'RON',
+  monthStartDay: 1,
+  weekStart: 1,
+  theme: 'light',
+  accent: '#6C5CE7',
+  showSwipeHint: true,
+  includeTransfersInSold: true,
+  lastUsedAccountId: null,
+  profileName: '',
+  onboardingDone: false,
+};
+
+type Key = keyof Settings;
+
+/** All settings, falling back to defaults for missing or unreadable values. */
+export function getSettings(db: AppDb): Settings {
+  const rows = db.select().from(settings).all();
+  const result: Settings = { ...DEFAULT_SETTINGS };
+  for (const row of rows) {
+    if (!(row.key in DEFAULT_SETTINGS)) continue;
+    try {
+      (result as Record<string, unknown>)[row.key] = JSON.parse(row.value);
+    } catch {
+      // Corrupt value: keep the default.
+    }
+  }
+  return result;
+}
+
+export function setSetting<K extends Key>(db: AppDb, key: K, value: Settings[K]): void {
+  const json = JSON.stringify(value);
+  db.insert(settings)
+    .values({ key, value: json })
+    .onConflictDoUpdate({ target: settings.key, set: { value: json } })
+    .run();
+}
+
+export function deleteSetting(db: AppDb, key: Key): void {
+  db.delete(settings).where(eq(settings.key, key)).run();
+}

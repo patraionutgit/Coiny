@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { useDbQuery } from '@/db/DatabaseProvider';
 import { t } from '@/i18n';
+import { accountBalanceOf, getPrimaryAccount } from '@/repositories/accounts';
+import { getSettings } from '@/repositories/settings';
 import { AmountText } from '@/ui/AmountText';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
@@ -9,9 +12,22 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { radius, shadows, spacing } from '@/ui/tokens';
 
-/** Acasă. Milestone 0 shell: header, hero card for the primary account, empty state. */
+/** Acasă. Shell until Milestone 4: greeting, primary current-account balance, empty state. */
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const { name, balance } = useDbQuery((db) => {
+    const primary = getPrimaryAccount(db);
+    return {
+      name: getSettings(db).profileName,
+      balance: primary ? accountBalanceOf(db, primary.id) : 0,
+    };
+  });
+  const initials = name
+    .split(/s+/)
+    .map((p) => p[0] ?? '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
   return (
     <Screen
       header={
@@ -23,7 +39,7 @@ export default function HomeScreen() {
             marginBottom: spacing.lg,
           }}>
           <Text variant="screenTitle" accessibilityRole="header">
-            {t('home.greeting', { name: 'Ionuț' })}
+            {name ? t('home.greeting', { name }) : t('home.greetingAnon')}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -37,7 +53,7 @@ export default function HomeScreen() {
               justifyContent: 'center',
             }}>
             <Text variant="captionMedium" weight="700" color="accentStrong">
-              IP
+              {initials || '🙂'}
             </Text>
           </Pressable>
         </View>
@@ -56,7 +72,7 @@ export default function HomeScreen() {
           {t('home.balance')}
         </Text>
         <AmountText
-          amount={0}
+          amount={balance}
           tone="neutral"
           variant="heroAmount"
           weight="800"

@@ -16,6 +16,7 @@ import { DatabaseProvider } from '@/db/DatabaseProvider';
 import { t } from '@/i18n';
 import { EmptyState } from '@/ui/EmptyState';
 import { ThemeProvider, useTheme } from '@/ui/theme';
+import { ToastProvider } from '@/ui/Toast';
 
 function DatabaseError({ message }: { message: string }) {
   console.error('Database migration failed:', message);
@@ -24,6 +25,8 @@ function DatabaseError({ message }: { message: string }) {
 
 SplashScreen.preventAutoHideAsync();
 
+const sheetOptions = { presentation: 'transparentModal', animation: 'slide_from_bottom' } as const;
+
 function RootStack() {
   const { colors, isDark } = useTheme();
   return (
@@ -31,10 +34,9 @@ function RootStack() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="transaction/new"
-          options={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}
-        />
+        {['transaction/new', 'transaction/[id]', 'transaction/copy', 'transfer/new'].map((name) => (
+          <Stack.Screen key={name} name={name} options={sheetOptions} />
+        ))}
       </Stack>
     </>
   );
@@ -60,7 +62,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider mode="light">
         <DatabaseProvider onError={(error) => <DatabaseError message={error.message} />}>
-          <RootStack />
+          <ToastProvider>
+            <RootStack />
+          </ToastProvider>
         </DatabaseProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

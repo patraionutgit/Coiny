@@ -3,7 +3,7 @@ import { and, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
 import { accounts, categories, transactions, vendors, type TransactionRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { copyFields } from '@/domain/copy';
-import { datePart, type LocalDate, type LocalDateTime } from '@/domain/dates';
+import { addDays, datePart, type LocalDate, type LocalDateTime } from '@/domain/dates';
 import type { Bani } from '@/domain/money';
 import type { DateRange } from '@/domain/periods';
 import { effectOf, type Effect, type TransactionType, type View } from '@/domain/transfers';
@@ -234,4 +234,12 @@ export function groupByDay(items: readonly TransactionListItem[]): DayGroup[] {
 export function rowTitle(item: TransactionListItem): string {
   if (item.type === 'transfer') return `${item.accountName} → ${item.toAccountName ?? ''}`;
   return item.vendorName ?? item.note ?? item.categoryName ?? '';
+}
+
+/** One transaction as a list item (for summaries such as the copy sheet). */
+export function getTransactionItem(db: AppDb, id: string, view: View): TransactionListItem | undefined {
+  const row = getTransaction(db, id);
+  if (!row || row.deletedAt) return undefined;
+  const day = datePart(row.occurredAt);
+  return listTransactions(db, { range: { start: day, end: addDays(day, 1) }, view }).find((i) => i.id === id);
 }

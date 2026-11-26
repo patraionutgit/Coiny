@@ -1,0 +1,446 @@
+import { router, usePreventRemove } from 'expo-router';
+import { CalendarDays, Copy, RefreshCw, Trash2, X } from 'lucide-react-native';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Alert, Keyboard, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useDbQuery, db } from '@/db/DatabaseProvider';
+import { datePart, formatRelative, nowLocal } from '@/domain/dates';
+import type { TransactionType } from '@/domain/transfers';
+import { t } from '@/i18n';
+import {
+  getPrimaryAccount,
+  listAccountsWithBalances,
+  type AccountWithBalance,
+} from '@/repositories/accounts';
+import { listCategoryTree } from '@/repositories/categories';
+import { getSettings, setSetting } from '@/repositories/settings';
+import {
+  createTransaction,
+  deleteTransaction,
+  getTransaction,
+  restoreTransaction,
+  updateTransaction,
+} from '@/repositories/transactions';
+import { getVendor, suggestVendors } from '@/repositories/vendors';
+import { Sheet } from '@/ui/Sheet';
+import { Text } from '@/ui/Text';
+import { useToast } from '@/ui/Toast';
+import { useTheme } from '@/ui/theme';
+import { radius, spacing } from '@/ui/tokens';
+
+import { AmountDisplay, type AmountDisplayHandle } from './AmountDisplay';
+import { categoryLabel, CategoryField, CategoryPicker } from './CategoryPicker';
+import { bankText, hasExtraInput, useDraft } from './draft';
+import { FieldPill, NoteField, VendorField } from './fields';
+import { Keypad } from './Keypad';
+import { AccountPickerSheet, DateTimeSheet } from './pickers';
+import { checkDraft, savedMessage } from './save';
+import { balanceAfterHint, TransferFields } from './TransferBody';
+import { TypeTabs } from './TypeTabs';
+
+type Props = { editingId?: string; initialType?: TransactionType };
+type Overlay = 'account' | 'toAccount' | 'date' | 'repeat' | null;
+
+/** Transfers start from the primary current account into savings (or another account). */
+function defaultTransferAccounts(accounts: readonly AccountWithBalance[]) {
+  const from = accounts.find((a) => a.isPrimary) ?? accounts[0];
+  const to =
+    accounts.find((a) => a.id !== from?.id && a.groupType === 'savings') ??
+    accounts.find((a) => a.id !== from?.id);
+  return { accountId: from?.id ?? null, toAccountId: to?.id ?? null };
+}
+
+/** Loads the draft for a new or existing transaction once. */
+function useInitDraft(editingId: string | undefined, initialType: TransactionType) {
+  const [sessionId] = useState(() => `${Date.now()}-${Math.random()}`);
+  // Fills the shared draft store before the sheet paints.
+  useLayoutEffect(() => {
+    const reset = useDraft.getState().reset;
+    const existing = editingId ? getTransaction(db, editingId) : undefined;
+    if (existing) {
+      reset({
+        sessionId,
+        editingId: existing.id,
+        type: existing.type,
+        expr: bankText(existing.amount),
+        categoryId: existing.categoryId,
+        accountId: existing.accountId,
+        toAccountId: existing.toAccountId,
+        fee: existing.fee,
+        occurredAt: existing.occurredAt,
+        vendor: existing.vendorId ? (getVendor(db, existing.vendorId)?.name ?? '') : '',
+        note: existing.note ?? '',
+        receiptUri: existing.receiptUri,
+      });
+    } else {
+      const accounts = listAccountsWithBalances(db);
+      const last = getSettings(db).lastUsedAccountId;
+      const primary = getPrimaryAccount(db);
+      const accountId = accounts.find((a) => a.id === last)?.id ?? primary?.id ?? accounts[0]?.id ?? null;
+      const transfer = defaultTransferAccounts(accounts);
+      reset({
+        sessionId,
+        type: initialType,
+        accountId: initialType === 'transfer' ? transfer.accountId : accountId,
+        toAccountId: transfer.toAccountId,
+        occurredAt: nowLocal(),
+      });
+    }
+  }, [sessionId, editingId, initialType]);
+  return useDraft((s) => s.sessionId === sessionId);
+}
+
+/** Full-height Add / Edit transaction sheet (expense, income and transfer). */
+export function TransactionSheet({ editingId, initialType = 'expense' }: Props) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const ready = useInitDraft(editingId, initialType);
+  const draft = useDraft();
+  const amountRef = useRef<AmountDisplayHandle>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const isTransfer = draft.type === 'transfer';
+  const kind = draft.type === 'income' ? 'income' : 'expense';
+  const accounts = useDbQuery((d) => listAccountsWithBalances(d));
+  const tree = useDbQuery((d) => listCategoryTree(d, kind));
+  const vendorQuery = draft.vendor;
+  const suggestions = useDbQuery((d) => suggestVendors(d, vendorQuery));
+
+  // Ask before discarding anything more than an amount (Android back, X, scrim).
+  const [allowLeave, setAllowLeave] = useState(false);
+  const guard = ready && !allowLeave && !draft.editingId && hasExtraInput(draft);
+  usePreventRemove(guard, ({ repeat }) => {
+    Alert.alert(t('add.discardTitle'), t('add.discardMessage'), [
+      { text: t('add.keepEditing'), style: 'cancel' },
+      {
+        text: t('add.discard'),
+        style: 'destructive',
+        onPress: () => {
+          setAllowLeave(true);
+          repeat();
+        },
+      },
+    ]);
+  });
+
+  if (!ready) return null;
+
+  const typeColor = isTransfer
+    ? colors.transferText
+    : draft.type === 'income'
+      ? colors.incomeText
+      : colors.expenseText;
+  const account = accounts.find((a) => a.id === draft.accountId);
+  const dateLabel = formatRelative(draft.occurredAt, datePart(nowLocal()));
+
+  const close = () => router.back();
+  /** Closes after a save/delete without the discard prompt. */
+  const leave = () => {
+    setAllowLeave(true);
+    setTimeout(() => router.back(), 0);
+  };
+
+  const save = (more: boolean) => {
+    const check = checkDraft(draft);
+    if (!check.ok) {
+      if (check.reason === 'amount') {
+        amountRef.current?.shake();
+        setError(t('add.enterAmount'));
+        setPickerOpen(false);
+      } else if (check.reason === 'category') {
+        Keyboard.dismiss();
+        setPickerOpen(true);
+      } else if (check.reason === 'sameAccount') {
+        setError(t('transfer.sameAccount'));
+      } else {
+        setError(t('transfer.needAccounts'));
+      }
+      return;
+    }
+    try {
+      if (draft.editingId) updateTransaction(db, draft.editingId, check.input);
+      else createTransaction(db, check.input);
+      setSetting(db, 'lastUsedAccountId', check.input.accountId);
+    } catch (e) {
+      console.error('Saving transaction failed', e);
+      toast({ message: t('add.saveFailed') });
+      return;
+    }
+    toast({
+      message: savedMessage(
+        check.input,
+        categoryLabel(tree, draft.categoryId)?.text ?? null,
+        !!draft.editingId,
+      ),
+    });
+    if (more && !draft.editingId) {
+      draft.clearForNext();
+      setError(null);
+      setPickerOpen(false);
+    } else {
+      leave();
+    }
+  };
+
+  const remove = () => {
+    if (!draft.editingId) return;
+    const id = draft.editingId;
+    deleteTransaction(db, id);
+    toast({
+      message: t('add.deleted'),
+      actionLabel: t('add.undo'),
+      onAction: () => restoreTransaction(db, id),
+    });
+    leave();
+  };
+
+  const bottomHeight = 300;
+
+  return (
+    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <Pressable
+        accessibilityLabel={t('common.close')}
+        onPress={close}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.scrim }}
+      />
+      <View
+        style={{
+          flex: 1,
+          marginTop: insets.top + 8,
+          backgroundColor: colors.bg,
+          borderTopLeftRadius: radius.sheet,
+          borderTopRightRadius: radius.sheet,
+          paddingTop: spacing.sm,
+          paddingHorizontal: spacing.lg,
+          paddingBottom: insets.bottom + spacing.lg,
+          gap: spacing.md,
+        }}>
+        <View
+          style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#D0D5DD' }}
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            onPress={close}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <X size={22} color={colors.textBody} strokeWidth={2} />
+          </Pressable>
+          <TypeTabs
+            value={draft.type}
+            onChange={(type) => {
+              draft.setType(type);
+              if (type === 'transfer') draft.set(defaultTransferAccounts(accounts));
+              setPickerOpen(false);
+              setError(null);
+            }}
+          />
+        </View>
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ gap: spacing.md }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          {isTransfer ? (
+            <>
+              <TransferFields
+                accounts={accounts}
+                dateLabel={dateLabel}
+                onPickFrom={() => setOverlay('account')}
+                onPickTo={() => setOverlay('toAccount')}
+                onPickDate={() => setOverlay('date')}
+                middle={
+                  <AmountDisplay
+                    ref={amountRef}
+                    expr={draft.expr}
+                    color={typeColor}
+                    error={error}
+                    hint={balanceAfterHint(
+                      accounts,
+                      draft.expr,
+                      draft.accountId,
+                      draft.toAccountId,
+                      draft.fee,
+                    )}
+                  />
+                }
+              />
+            </>
+          ) : (
+            <>
+              <AmountDisplay
+                ref={amountRef}
+                expr={draft.expr}
+                color={typeColor}
+                error={error}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setPickerOpen(false);
+                }}
+              />
+              <CategoryField
+                tree={tree}
+                value={draft.categoryId}
+                open={pickerOpen}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setPickerOpen(true);
+                }}
+              />
+              <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+                <FieldPill
+                  icon={<Text>{account?.emoji ?? '💳'}</Text>}
+                  label={account?.name ?? t('add.chooseAccount')}
+                  onPress={() => setOverlay('account')}
+                />
+                <FieldPill
+                  icon={<CalendarDays size={16} color={colors.textBody} strokeWidth={2} />}
+                  label={dateLabel}
+                  onPress={() => setOverlay('date')}
+                />
+                <FieldPill
+                  icon={<RefreshCw size={16} color={colors.textBody} strokeWidth={2} />}
+                  label={t('add.noRepeat')}
+                  onPress={() => setOverlay('repeat')}
+                />
+              </View>
+              <VendorField
+                value={draft.vendor}
+                onChange={(vendor) => draft.set({ vendor })}
+                suggestions={suggestions}
+              />
+              <NoteField
+                value={draft.note}
+                onChange={(note) => draft.set({ note })}
+                receiptUri={draft.receiptUri}
+                onReceipt={(receiptUri) => draft.set({ receiptUri })}
+              />
+            </>
+          )}
+          {draft.editingId ? (
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <FieldPill
+                icon={<Copy size={16} color={colors.transferText} strokeWidth={2} />}
+                label={t('add.copy')}
+                onPress={() =>
+                  router.push({ pathname: '/transaction/copy', params: { id: draft.editingId ?? '' } })
+                }
+              />
+              <FieldPill
+                icon={<Trash2 size={16} color={colors.expenseText} strokeWidth={2} />}
+                label={t('add.delete')}
+                onPress={remove}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
+
+        <View style={{ height: bottomHeight, gap: spacing.sm, justifyContent: 'flex-end' }}>
+          {pickerOpen && !isTransfer ? (
+            <CategoryPicker
+              tree={tree}
+              value={draft.categoryId}
+              onChoose={(categoryId) => {
+                draft.set({ categoryId });
+                setPickerOpen(false);
+              }}
+              onClose={() => setPickerOpen(false)}
+              onEdit={() => toast({ message: t('common.comingSoon') })}
+            />
+          ) : (
+            <>
+              <Keypad
+                withOperators={!isTransfer}
+                onPress={(key) => {
+                  draft.press(key);
+                  setError(null);
+                }}
+              />
+              {isTransfer ? (
+                <PrimaryButton
+                  label={t('transfer.submit')}
+                  color={colors.transferText}
+                  onPress={() => save(false)}
+                />
+              ) : (
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  {draft.editingId ? null : (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => save(true)}
+                      style={{
+                        flex: 1,
+                        height: 52,
+                        borderRadius: radius.md,
+                        borderWidth: 1.5,
+                        borderColor: '#D0D5DD',
+                        backgroundColor: colors.surface,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text variant="bodyMedium" weight="600" color="textBody" numberOfLines={1}>
+                        {t('add.saveAndAdd')}
+                      </Text>
+                    </Pressable>
+                  )}
+                  <View style={{ flex: 1.25 }}>
+                    <PrimaryButton label={t('add.save')} color={colors.accent} onPress={() => save(false)} />
+                  </View>
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      </View>
+
+      <AccountPickerSheet
+        visible={overlay === 'account' || overlay === 'toAccount'}
+        accounts={accounts}
+        selectedId={overlay === 'toAccount' ? draft.toAccountId : draft.accountId}
+        disabledId={isTransfer ? (overlay === 'toAccount' ? draft.accountId : draft.toAccountId) : null}
+        onSelect={(id) => draft.set(overlay === 'toAccount' ? { toAccountId: id } : { accountId: id })}
+        onClose={() => setOverlay(null)}
+      />
+      {overlay === 'date' ? (
+        <DateTimeSheet
+          visible
+          value={draft.occurredAt}
+          onChange={(occurredAt) => draft.set({ occurredAt })}
+          onClose={() => setOverlay(null)}
+        />
+      ) : null}
+      <Sheet visible={overlay === 'repeat'} onClose={() => setOverlay(null)} title={t('add.repeatTitle')}>
+        <Text variant="bodyStrong" color="accentStrong">
+          ✓ {t('add.noRepeat')}
+        </Text>
+        <Text color="textMuted">{t('add.repeatLater')}</Text>
+      </Sheet>
+    </View>
+  );
+}
+
+function PrimaryButton({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      testID="save-button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        height: 52,
+        borderRadius: radius.md,
+        backgroundColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.9 : 1,
+      })}>
+      <Text weight="700" style={{ fontSize: 16 }} color="onAccent">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

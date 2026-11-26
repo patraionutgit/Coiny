@@ -49,3 +49,7 @@ export function suggestVendors(db: AppDb, query: string): VendorRow[] {
   const all = allVendors(db);
   return query.trim() ? matchVendors(query, all, 5) : topVendors(all, 3);
 }
+
+export function getVendor(db: AppDb, id: string): VendorRow | undefined {
+  return db.select().from(vendors).where(eq(vendors.id, id)).get();
+}

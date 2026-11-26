@@ -104,3 +104,16 @@ Newest at the bottom of each section.
 - **Manage categories:** reorder with a "move up" button instead of drag and drop (MVP).
 - **Onboarding** appears on a fresh install (no accounts, not completed): name → accounts
   (cash, bank = primary, credit card) → optional monthly budget.
+
+## Product decisions (from Ionuț, 2026-11-26, after Milestone 5)
+
+- **No receipt photos.** Transactions keep only written notes. To do: remove the camera button
+  and receipt chip from the add sheet, the `expo-image-picker` dependency and its camera/photo
+  permissions (simpler Play Store Data safety form); leave `receipt_uri` unused or drop it in a
+  migration.
+- **Not wanted:** credit card detail screen with billing cycle and "Plătește cardul" (Phase 2
+  screen 8), tags on transactions, receipt OCR (Phase 3).
+- **Category suggests the vendor (not the reverse).** The category is chosen before the vendor,
+  so once a category is set, the Vânzător chips should show the vendors most used with that
+  category (e.g. Mâncare → Lidl, Kaufland, Mega Image); with no category, the overall top
+  vendors. Replaces the spec's Phase 3 idea "category suggested from the vendor".

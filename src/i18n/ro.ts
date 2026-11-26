@@ -1,0 +1,33 @@
+/** All Romanian UI strings. Keys are English; values use comma-below diacritics (ș, ț). */
+export const ro = {
+  'app.name': 'Coiny',
+  'tabs.home': 'Acasă',
+  'tabs.transactions': 'Tranzacții',
+  'tabs.add': 'Adaugă tranzacție',
+  'tabs.stats': 'Statistici',
+  'tabs.accounts': 'Conturi',
+  'home.greeting': 'Bună, {name}',
+  'home.balance': 'Sold cont curent',
+  'home.empty': 'Încă nu ai nicio tranzacție luna aceasta.',
+  'home.emptyCta': 'Adaugă prima tranzacție',
+  'transactions.title': 'Tranzacții',
+  'transactions.empty': 'Nicio tranzacție în luna aceasta.',
+  'stats.title': 'Statistici',
+  'stats.empty': 'Statisticile apar după primele cheltuieli.',
+  'accounts.title': 'Conturi',
+  'accounts.empty': 'Adaugă un cont ca să-ți urmărești soldul.',
+  'accounts.emptyCta': 'Adaugă cont',
+  'add.title': 'Adaugă tranzacție',
+  'common.close': 'Închide',
+  'common.search': 'Caută',
+  'common.filter': 'Filtrează',
+  'common.settings': 'Setări',
+  'common.comingSoon': 'În curând',
+  'summary.income': 'Venituri',
+  'summary.expenses': 'Cheltuieli',
+  'summary.balance': 'Sold',
+  'currency.suffix': 'lei',
+  'a11y.amountNegative': 'minus {amount}',
+} as const;
+
+export type StringKey = keyof typeof ro;

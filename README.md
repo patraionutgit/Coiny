@@ -29,3 +29,29 @@ cmake.dir=C:/Users/Ionut/AppData/Local/Android/Sdk/cmake/4.1.2
 ```
 
 `npm run check` runs typecheck, lint and tests.
+
+On Android 17 the debug build reaches Metro at `10.0.2.2:8081`, which needs the local network
+permission. Grant it once per install (debug builds only; release builds do not use Metro):
+
+```powershell
+adb shell pm grant com.coiny.budgettracker android.permission.ACCESS_LOCAL_NETWORK
+```
+
+### Demo data
+
+Start Metro with `EXPO_PUBLIC_SEED_DEMO=1` on an empty install to load the data shown in the
+mock-ups (November 2026, ING as the primary account):
+
+```powershell
+$env:EXPO_PUBLIC_SEED_DEMO = '1'; npx expo start
+```
+
+Without it, a fresh install starts with the onboarding.
+
+## Status
+
+MVP milestones 0–5 are done: add/edit/transfer with calculator keypad, transactions list with
+copy/delete, Acasă, Statistici, category detail, accounts with net worth and account detail,
+settings, categories, backup/restore, CSV export, onboarding. Phase 2 (dark mode, recurring
+transactions, PIN, reminders, search/filters, calendar view, widgets) is not started.
+See `docs/DECISIONS.md` for deviations from the mock-ups.

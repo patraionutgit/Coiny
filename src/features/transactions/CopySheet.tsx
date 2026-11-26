@@ -15,7 +15,10 @@ import {
   type LocalDate,
 } from '@/domain/dates';
 import { t } from '@/i18n';
+import { monthOf } from '@/domain/periods';
+import { usePeriod } from '@/features/period/store';
 import { getPrimaryAccount } from '@/repositories/accounts';
+import { getSettings } from '@/repositories/settings';
 import { copyTransactionToDate, getTransactionItem } from '@/repositories/transactions';
 import { MonthCalendar } from '@/ui/MonthCalendar';
 import { Text } from '@/ui/Text';
@@ -56,6 +59,7 @@ export function CopySheet({ id }: { id: string }) {
   const submit = () => {
     if (!selected || !item) return;
     const newId = copyTransactionToDate(db, item.id, selected);
+    usePeriod.getState().setMonth(monthOf(selected, getSettings(db).monthStartDay));
     setHighlight(newId);
     toast({ message: t('copy.done', { day: dayLabel(selected) }) });
     router.dismissTo('/transactions');

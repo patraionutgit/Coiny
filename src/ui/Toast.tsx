@@ -89,7 +89,8 @@ function ToastView({ toast, onDone }: { toast: ToastState; onDone: () => void })
         shadowOpacity: 0.3,
         shadowRadius: 15,
         shadowOffset: { width: 0, height: 12 },
-        elevation: 12,
+        elevation: 60,
+        zIndex: 9999,
       }}>
       <View
         style={{

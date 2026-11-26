@@ -1,6 +1,6 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { addDatabaseChangeListener } from 'expo-sqlite';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { db } from './client';
 import { hasTransactions, seedDemo } from './demo';
@@ -48,12 +48,15 @@ export function DatabaseProvider({ children, fallback = null, onError }: Props) 
 }
 
 /**
- * Runs a synchronous repository query on every render; renders are triggered after each
- * database write. Queries are local SQLite reads, so this stays fast.
+ * Runs a synchronous repository query and re-runs it after every database write.
+ * The database version is an explicit dependency, so memoisation (React Compiler) never
+ * serves stale rows; the query function changes when its captured inputs change.
  */
 export function useDbQuery<T>(query: (db: AppDb) => T): T {
-  useContext(VersionContext);
-  return query(db);
+  const version = useContext(VersionContext);
+  // `version` is intentionally a dependency: it changes after every write.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => query(db), [query, version]);
 }
 
 export { db };

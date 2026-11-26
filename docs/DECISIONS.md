@@ -76,3 +76,31 @@ Newest at the bottom of each section.
   because Mâncare's history (310 → 240,50) is fixed by the spec. Spec wins for behaviour.
 - **Account name in rows:** the mock-up subtitle says "Card"; the demo card account is named
   "Revolut Credit" (as on the Conturi mock-up), so rows will say that.
+
+## Milestones 2–5
+
+- **Sheets:** the add/edit/transfer/copy sheets are transparent-modal routes with a custom
+  sheet layout; small pickers use a React Native `Modal` (`src/ui/Sheet.tsx`) instead of
+  `@gorhom/bottom-sheet` (simpler, no gesture conflicts with the keypad). Android back closes them.
+- **Discard prompt:** only when the user typed more than an amount (`usePreventRemove`).
+- **Time picker:** hour/minute steppers (minutes in steps of 5) plus "Acum", inside the date sheet.
+- **Repeat pill:** shows "Nu se repetă" only; recurring transactions are Phase 2.
+- **Calendar / Lunar segments and search/filter:** disabled with "În curând" until Phase 2.
+- **Month swipe on the list:** not implemented; the ‹ › arrows change the month.
+- **Copy to another day** switches the list to the target month, scrolls to the new row and
+  highlights it for ~2 s.
+- **Net worth "6 months" change** is computed honestly from the data. With the demo data it is
+  very large (+843,8%), because the 35.200 lei November salary is almost the whole net worth;
+  the mock-up's +4,2% is not reachable with the spec's demo numbers.
+- **Account detail** shows only that account's transactions, transfers signed from its side
+  (ING → Economii is +500 in Economii), with the running balance after each row. This is the
+  base for the planned account switcher on Acasă.
+- **Credit card "De plată"** = amount owed at the end of the last statement day.
+- **Backup** is the SQLite database written with `VACUUM INTO` (`.coinybackup`), shared with the
+  system share sheet. **Receipt photos are not included yet.** Restore previews the file
+  (transactions, last date), writes an automatic safety copy to `documents/autobackups/`, then
+  copies the tables shared by both schemas (older backups load; newer ones are refused).
+- **Month start day** is limited to 1–28 in Settings to avoid ambiguous short months.
+- **Manage categories:** reorder with a "move up" button instead of drag and drop (MVP).
+- **Onboarding** appears on a fresh install (no accounts, not completed): name → accounts
+  (cash, bank = primary, credit card) → optional monthly budget.

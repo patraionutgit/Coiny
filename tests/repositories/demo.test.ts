@@ -16,7 +16,8 @@ import {
   periodSummary,
   subcategoryTotals,
 } from '@/repositories/stats';
-import { groupByDay, listTransactions, rowTitle } from '@/repositories/transactions';
+import { groupByDay, listForExport, listTransactions, rowTitle } from '@/repositories/transactions';
+import { buildCsv } from '@/features/data/csv';
 import { suggestVendors } from '@/repositories/vendors';
 import { getSettings } from '@/repositories/settings';
 
@@ -136,6 +137,17 @@ describe('demo data matches the mock-ups', () => {
     const oct = monthRange({ year: 2026, month: 10 });
     const insight = biggestChange(categoryTotals(db, NOV, 'expense'), categoryTotals(db, oct, 'expense'));
     expect(insight).toMatchObject({ name: 'Mâncare', percent: 22, direction: 'less' });
+  });
+
+  it('CSV export has one row per live transaction', () => {
+    const rows = listForExport(db);
+    const lidl = rows.find((r) => r.vendor === 'Lidl' && r.occurredAt === '2026-11-26T19:00');
+    expect(lidl).toMatchObject({
+      category: 'Mâncare',
+      subcategory: 'Cumpărături',
+      account: 'Revolut Credit',
+    });
+    expect(buildCsv(rows).split(String.fromCharCode(13, 10)).filter(Boolean)).toHaveLength(rows.length + 1);
   });
 
   it('settings', () => {

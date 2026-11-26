@@ -350,7 +350,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                 setPickerOpen(false);
               }}
               onClose={() => setPickerOpen(false)}
-              onEdit={() => toast({ message: t('common.comingSoon') })}
+              onEdit={() => router.push('/categories')}
             />
           ) : (
             <>

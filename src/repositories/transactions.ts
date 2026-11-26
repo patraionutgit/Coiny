@@ -243,3 +243,51 @@ export function getTransactionItem(db: AppDb, id: string, view: View): Transacti
   const day = datePart(row.occurredAt);
   return listTransactions(db, { range: { start: day, end: addDays(day, 1) }, view }).find((i) => i.id === id);
 }
+
+/** All live transactions, oldest first, with names for the CSV export. */
+export function listForExport(db: AppDb) {
+  const accountById = new Map(
+    db
+      .select()
+      .from(accounts)
+      .all()
+      .map((a) => [a.id, a]),
+  );
+  const categoryById = new Map(
+    db
+      .select()
+      .from(categories)
+      .all()
+      .map((c) => [c.id, c]),
+  );
+  const vendorById = new Map(
+    db
+      .select()
+      .from(vendors)
+      .all()
+      .map((v) => [v.id, v.name]),
+  );
+  return db
+    .select()
+    .from(transactions)
+    .where(isNull(transactions.deletedAt))
+    .orderBy(transactions.occurredAt)
+    .all()
+    .map((t) => {
+      const category = t.categoryId ? categoryById.get(t.categoryId) : undefined;
+      const parent = category?.parentId ? categoryById.get(category.parentId) : undefined;
+      const account = accountById.get(t.accountId);
+      return {
+        occurredAt: t.occurredAt,
+        type: t.type,
+        amount: t.amount,
+        currency: account?.currency ?? 'RON',
+        account: account?.name ?? '',
+        toAccount: t.toAccountId ? (accountById.get(t.toAccountId)?.name ?? null) : null,
+        category: parent?.name ?? category?.name ?? null,
+        subcategory: parent ? (category?.name ?? null) : null,
+        vendor: t.vendorId ? (vendorById.get(t.vendorId) ?? null) : null,
+        note: t.note,
+      };
+    });
+}

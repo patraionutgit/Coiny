@@ -15,6 +15,7 @@ export type NewAccount = {
   initialBalance?: Bani;
   isPrimary?: boolean;
   includeInTotals?: boolean;
+  hidden?: boolean;
   description?: string | null;
   creditLimit?: Bani | null;
   statementDay?: number | null;

@@ -71,7 +71,7 @@ export function HomeScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.settings')}
-        onPress={() => router.push('/settings/index')}
+        onPress={() => router.push('/settings')}
         style={{
           width: 48,
           height: 48,

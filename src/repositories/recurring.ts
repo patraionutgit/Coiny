@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, lte } from 'drizzle-orm';
+import { and, eq, gt, gte, isNull, lte } from 'drizzle-orm';
 
 import { accounts, categories, recurringRules, transactions, type RecurringRuleRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
@@ -255,4 +255,58 @@ export function listRecurring(db: AppDb, today: LocalDate, until: LocalDate): Re
 /** Expense rules' average cost per month ("Plăți recurente: 1.874 lei / lună"). */
 export function monthlyRecurringTotal(items: readonly RecurringItem[]): Bani {
   return items.filter((i) => i.type === 'expense').reduce((s, i) => s + i.monthly, 0);
+}
+
+export type DeletedSeries = {
+  ids: string[];
+  ruleId: string;
+  previous: { active: boolean; nextRunAt: LocalDate | null };
+};
+
+/**
+ * "Șterge și următoarele": deletes this transaction and every later one of its series
+ * (installments written ahead included) and stops the series. Returns what is needed to undo.
+ */
+export function deleteThisAndFollowing(db: AppDb, transactionId: string): DeletedSeries | null {
+  const tx = db.select().from(transactions).where(eq(transactions.id, transactionId)).get();
+  if (!tx?.recurringRuleId) return null;
+  const rule = getRecurringRule(db, tx.recurringRuleId);
+  if (!rule) return null;
+  const ruleId = rule.id;
+  const ids = db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.recurringRuleId, ruleId),
+        isNull(transactions.deletedAt),
+        gte(transactions.occurredAt, tx.occurredAt),
+      ),
+    )
+    .all()
+    .map((r) => r.id);
+  db.transaction((t) => {
+    for (const id of ids)
+      t.update(transactions).set({ deletedAt: nowUtc() }).where(eq(transactions.id, id)).run();
+    t.update(recurringRules)
+      .set({ active: false, nextRunAt: null, updatedAt: nowUtc() })
+      .where(eq(recurringRules.id, ruleId))
+      .run();
+  });
+  return { ids, ruleId, previous: { active: rule.active, nextRunAt: rule.nextRunAt } };
+}
+
+/** Undo of deleteThisAndFollowing. */
+export function undoDeleteFollowing(db: AppDb, deleted: DeletedSeries): void {
+  db.transaction((t) => {
+    for (const id of deleted.ids)
+      t.update(transactions)
+        .set({ deletedAt: null, updatedAt: nowUtc() })
+        .where(eq(transactions.id, id))
+        .run();
+    t.update(recurringRules)
+      .set({ ...deleted.previous, updatedAt: nowUtc() })
+      .where(eq(recurringRules.id, deleted.ruleId))
+      .run();
+  });
 }

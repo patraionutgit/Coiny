@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { db, useDbQuery } from '@/db/DatabaseProvider';
+import { useDbQuery } from '@/db/DatabaseProvider';
 import { datePart, formatDayHeader, nowLocal, type LocalDate } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
 import { monthOf, monthRange, type MonthKey } from '@/domain/periods';
@@ -17,13 +17,7 @@ import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/acco
 import { listCategoryTree } from '@/repositories/categories';
 import { getSettings } from '@/repositories/settings';
 import { periodSummary } from '@/repositories/stats';
-import {
-  deleteTransaction,
-  groupByDay,
-  listTransactions,
-  restoreTransaction,
-  type TransactionListItem,
-} from '@/repositories/transactions';
+import { groupByDay, listTransactions, type TransactionListItem } from '@/repositories/transactions';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { MonthSwitcher } from '@/ui/MonthSwitcher';
@@ -35,6 +29,7 @@ import { Chip } from '@/ui/Chip';
 import { fontFamily, radius, sizes, spacing } from '@/ui/tokens';
 
 import { CalendarView } from './CalendarView';
+import { deleteWithChoice } from './deleteFlow';
 import { FilterSheet } from './FilterSheet';
 import { useTxnFilter } from './filterStore';
 import { MonthlyView, type MonthRow } from './MonthlyView';
@@ -138,14 +133,7 @@ export function TransactionsScreen() {
     return () => clearTimeout(timer);
   }, [highlightId, entries, setHighlight]);
 
-  const remove = (item: TransactionListItem) => {
-    deleteTransaction(db, item.id);
-    toast({
-      message: t('add.deleted'),
-      actionLabel: t('add.undo'),
-      onAction: () => restoreTransaction(db, item.id),
-    });
-  };
+  const remove = (item: TransactionListItem) => deleteWithChoice(item.id, toast);
 
   const header = (
     <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>

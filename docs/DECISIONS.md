@@ -350,3 +350,10 @@ Newest at the bottom of each section.
   The insights carousel is hidden for a forecast.
 - Acasă's month chooser is the same centred dialog as elsewhere (year switcher + 12 months), so
   future months can be picked.
+
+## Deleting from a series (2026-11-27)
+
+- Deleting a transaction that belongs to a series (installments or a recurring payment), from the
+  edit sheet or the long-press menu, asks: **Doar aceasta** (just this one) or **Și următoarele**
+  (this one and every later one; the series stops). Both can be undone from the toast (undo of
+  "Și următoarele" restores the rows and the series).

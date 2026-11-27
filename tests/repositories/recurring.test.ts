@@ -7,6 +7,8 @@ import { createAccount, listGroups } from '@/repositories/accounts';
 import { listCategoryTree } from '@/repositories/categories';
 import {
   createRecurring,
+  deleteThisAndFollowing,
+  undoDeleteFollowing,
   listRecurring,
   monthlyRecurringTotal,
   runDueRecurring,
@@ -156,3 +158,39 @@ describe('recurring transactions', () => {
     expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00']);
   });
 });
+
+describe('deleting from a series', () => {
+  it('deletes this installment and the following ones, and undo brings them back', () => {
+    createRecurring(
+      db,
+      {
+        type: 'expense',
+        amount: 32500,
+        accountId: ing,
+        categoryId: subs,
+        note: 'Implant',
+        occurredAt: '2026-11-01T10:00',
+      },
+      'monthly',
+      4,
+      '2026-11-27',
+    );
+    const second = listForExport(db).find((r) => r.occurredAt === '2026-12-01T10:00');
+    const id = getTransactionsByDate('2026-12-01T10:00')!;
+    expect(second).toBeTruthy();
+    const deleted = deleteThisAndFollowing(db, id)!;
+    expect(deleted.ids).toHaveLength(3);
+    expect(dates()).toEqual(['2026-11-01T10:00']);
+    expect(listRecurring(db, '2026-11-27', '2027-03-01')).toEqual([]);
+    undoDeleteFollowing(db, deleted);
+    expect(dates()).toHaveLength(4);
+    expect(listRecurring(db, '2026-11-27', '2027-03-01')).toHaveLength(1);
+  });
+});
+
+function getTransactionsByDate(at: string): string | undefined {
+  const view = { kind: 'overview' as const, perspectiveAccountId: ing };
+  return listTransactions(db, { range: { start: '2026-01-01', end: '2028-01-01' }, view }).find(
+    (r) => r.occurredAt === at,
+  )?.id;
+}

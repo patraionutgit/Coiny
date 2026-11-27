@@ -15,13 +15,7 @@ import {
 } from '@/repositories/accounts';
 import { listCategoryTree } from '@/repositories/categories';
 import { getSettings, setSetting } from '@/repositories/settings';
-import {
-  createTransaction,
-  deleteTransaction,
-  getTransaction,
-  restoreTransaction,
-  updateTransaction,
-} from '@/repositories/transactions';
+import { createTransaction, getTransaction, updateTransaction } from '@/repositories/transactions';
 import { addFavorite, favoriteForTransaction, listFavorites, removeFavorite } from '@/repositories/favorites';
 import { createRecurring } from '@/repositories/recurring';
 import { getVendor, suggestVendors } from '@/repositories/vendors';
@@ -36,6 +30,8 @@ import { bankText, hasExtraInput, useDraft } from './draft';
 import { FieldPill, NoteField, VendorField } from './fields';
 import { Keypad } from './Keypad';
 import { AccountPickerSheet, DateTimeSheet } from './pickers';
+import { deleteWithChoice } from '@/features/transactions/deleteFlow';
+
 import { FavoritesRow, favoriteToDraft } from './favorites';
 import { RepeatSheet, repeatLabel, SeriesSheet, frequencyLabel } from './repeat';
 import { checkDraft, savedMessage } from './save';
@@ -242,14 +238,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
 
   const remove = () => {
     if (!draft.editingId) return;
-    const id = draft.editingId;
-    deleteTransaction(db, id);
-    toast({
-      message: t('add.deleted'),
-      actionLabel: t('add.undo'),
-      onAction: () => restoreTransaction(db, id),
-    });
-    leave();
+    deleteWithChoice(draft.editingId, toast, leave);
   };
 
   const bottomHeight = 300;

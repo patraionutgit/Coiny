@@ -242,7 +242,7 @@ export function TransactionsScreen() {
             : t('transactions.allMonths', { count: data.items.length })}
         </Text>
       ) : (
-        <MonthSwitcher month={month} yearOnly={segment === 'monthly'} onShift={shift} />
+        <MonthSwitcher month={month} yearOnly={segment === 'monthly'} onShift={shift} onSelect={setMonth} />
       )}
       {activeChips.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

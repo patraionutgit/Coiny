@@ -283,3 +283,9 @@ Newest at the bottom of each section.
 - "Folosește categoriile din fișier" defaults to off for a CSV (on for Money Manager).
 - A round-trip test exports the demo data, imports it into an empty install and compares every
   row (time, type, amount, accounts, category, vendor, note, fee).
+
+## Month picker and long-press menu (2026-11-27)
+
+- Tapping the month title (Tranzacții, Bugete, account detail) opens **Alege luna**: a year
+  switcher and the 12 months; tapping a month jumps to it.
+- Long-press on a transaction: **Anulează** (left), Șterge, **Copiază** (right).

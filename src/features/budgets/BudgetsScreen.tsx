@@ -130,7 +130,7 @@ function BudgetEditor({ editing, onClose }: { editing: Editing; onClose: () => v
 export function BudgetsScreen() {
   const { colors, tileColor } = useTheme();
   const barColor = useBarColor();
-  const { month, shift } = usePeriod();
+  const { month, shift, setMonth } = usePeriod();
   const today = datePart(nowLocal());
   const data = useDbQuery((d) => {
     const range = monthRange(month, getSettings(d).monthStartDay);
@@ -168,7 +168,7 @@ export function BudgetsScreen() {
               {t('budgets.title')}
             </Text>
           </View>
-          <MonthSwitcher month={month} onShift={shift} />
+          <MonthSwitcher month={month} onShift={shift} onSelect={setMonth} />
         </View>
       }>
       <Pressable

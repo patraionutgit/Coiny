@@ -32,7 +32,7 @@ import { RowAmount, RowTile } from '../transactions/TransactionRowView';
  */
 export function AccountDetailScreen({ id }: { id: string }) {
   const { colors } = useTheme();
-  const { month, shift } = usePeriod();
+  const { month, shift, setMonth } = usePeriod();
   const data = useDbQuery((d) => {
     const account = getAccount(d, id);
     if (!account) return null;
@@ -89,7 +89,7 @@ export function AccountDetailScreen({ id }: { id: string }) {
           {formatMoney(balance)}
         </Text>
       </View>
-      <MonthSwitcher month={month} onShift={shift} />
+      <MonthSwitcher month={month} onShift={shift} onSelect={setMonth} />
       <SummaryPills summary={summary} />
     </View>
   );

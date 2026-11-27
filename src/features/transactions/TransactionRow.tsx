@@ -47,9 +47,10 @@ export function TransactionRow({ item, first, last, highlighted, onCopy, onDelet
   const subtitle = rowSubtitle(item);
   const actions = () =>
     Alert.alert(rowTitle(item), formatMoney(item.effect.signed), [
-      { text: t('add.copy'), onPress: () => onCopy(item) },
+      // Android lays out three buttons as neutral (left), negative, positive (right).
+      { text: t('common.cancel'), style: 'cancel' },
       { text: t('add.delete'), style: 'destructive', onPress: () => onDelete(item) },
-      { text: t('add.keepEditing'), style: 'cancel' },
+      { text: t('add.copy'), onPress: () => onCopy(item) },
     ]);
 
   return (

@@ -221,3 +221,37 @@ Newest at the bottom of each section.
   `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` (merged from the library). Nothing is sent over the
   network.
 - Both settings live in the settings table (`appLock`, `reminderTime`).
+
+## Feedback from the phone (2026-11-27)
+
+- **Keyboard:** sheets add the keyboard height as bottom padding (edge-to-edge Android windows and
+  Modals are not resized for the keyboard), so their fields and buttons stay visible.
+- **Categories:** "Schimbă ordinea" (⇅) switches to a compact list where each main category is
+  dragged by its ⋮⋮ handle. Subcategories keep their order (not draggable yet).
+- **Repetare** has a "Gata" button.
+- **Acasă hero:** Venituri / Cheltuieli open Tranzacții filtered to that type; the rest of the card
+  opens Tranzacții. On another account (switcher), both open its transactions (filter by account,
+  since Intrări / Ieșiri include transfers).
+- **Account picker** in the add sheet ends with "+ Cont nou"; the account created there is
+  selected in the transaction.
+- **Balances count transactions up to now.** Future-dated rows (e.g. installments the old app had
+  already written) show in their month but do not change today's balance until their date.
+
+## Import from Money Manager (2026-11-27)
+
+- Setări → Date → **Import din Money Manager** reads the old app's Excel export (`.xlsx`, even
+  without an extension; unzipped in JS with `fflate`, no native module). Columns are found by
+  header name (Date, Account, Category, Subcategory, Note, Income/Expense, Description, Amount).
+  Excel dates are local wall time. Only Income/Expense rows are imported; transfers would be
+  reported as skipped.
+- Preview: count, expenses/incomes, date range, future rows. Each account in the file is mapped to
+  an existing account (same name pre-selected) or a new one (bank group, initial balance 0).
+- Categories are matched by name ignoring case/diacritics ("Casa" = "Casă"); the emoji in front of
+  the old name becomes the category emoji; "Other" → Altele, "Salary" → Salariu. With
+  **Folosește categoriile din fișier** the list becomes the file's (ordered by use) and categories
+  neither the file nor the user's own transactions/recurring payments use are archived.
+- Note and Description go into the note (not the vendor, so "Implant(3/12)" does not pollute
+  vendor suggestions). Exact duplicates are skipped, so importing the same file twice is safe.
+- The app's **default categories stay generic**: the old app's list includes personal names
+  (e.g. "Pentru Cătă", "Cătălina"), so it reaches the phone through the import, not the Play Store
+  build.

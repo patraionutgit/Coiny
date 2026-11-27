@@ -243,6 +243,11 @@ export function SettingsScreen() {
           />
           <Row label={t('settings.restore')} onPress={restore} />
           <Row
+            label={t('settings.import')}
+            hint={t('settings.importHint')}
+            onPress={() => router.push('/import')}
+          />
+          <Row
             label={t('settings.exportCsv')}
             hint={t('settings.exportCsvHint')}
             onPress={() => run(shareCsv)}

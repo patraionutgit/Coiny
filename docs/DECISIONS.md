@@ -255,3 +255,14 @@ Newest at the bottom of each section.
 - The app's **default categories stay generic**: the old app's list includes personal names
   (e.g. "Pentru Cătă", "Cătălina"), so it reaches the phone through the import, not the Play Store
   build.
+
+## More feedback from the phone (2026-11-27)
+
+- **No swipe on transaction rows.** A swipe that started on one row caught vertical scrolling.
+  Tap opens the transaction (Copiază and Șterge are there); long-press offers Copiază / Șterge.
+- **Acasă counts nothing dated after today:** balance, Venituri / Cheltuieli, budget, top
+  categories and recent transactions. Future rows (imported installments, recurring payments)
+  show on Tranzacții at their date.
+- **Settings icon** (⚙) replaces the initials on Acasă.
+- **Vezi tot** opens Tranzacții in the Listă view without filters; the view (Listă / Calendar /
+  Lunar) is shared state so other screens can choose it.

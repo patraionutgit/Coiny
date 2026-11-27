@@ -15,7 +15,7 @@ import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
 import { listCategoryTree } from '@/repositories/categories';
-import { getSettings, setSetting } from '@/repositories/settings';
+import { getSettings } from '@/repositories/settings';
 import { periodSummary } from '@/repositories/stats';
 import {
   deleteTransaction,
@@ -40,7 +40,7 @@ import { useTxnFilter } from './filterStore';
 import { MonthlyView, type MonthRow } from './MonthlyView';
 import { useHighlight } from './highlight';
 import { SummaryPills } from './SummaryPills';
-import { closeOpenRow, SwipeRow } from './SwipeRow';
+import { TransactionRow } from './TransactionRow';
 
 type ListEntry =
   | { kind: 'header'; key: string; date: LocalDate; total: number }
@@ -66,10 +66,9 @@ export function TransactionsScreen() {
   const highlightId = useHighlight((s) => s.id);
   const setHighlight = useHighlight((s) => s.set);
   const listRef = useRef<FlashListRef<ListEntry>>(null);
-  const [segment, setSegment] = useState<'list' | 'calendar' | 'monthly'>('list');
   const [searchOpen, setSearchOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const { filter, setFilter } = useTxnFilter();
+  const { filter, setFilter, segment, setSegment } = useTxnFilter();
   // A search looks through every month; filters alone apply to the shown month.
   const allMonths = filter.query.trim() !== '';
   const filtering = isFiltering(filter);
@@ -107,7 +106,6 @@ export function TransactionsScreen() {
       range,
       weekStart: settings.weekStart,
       monthRows: segment === 'monthly' ? monthRows : [],
-      showHint: settings.showSwipeHint,
       summary: filtering
         ? summarize(items, view, settings.includeTransfersInSold)
         : periodSummary(d, range, view, settings.includeTransfersInSold),
@@ -139,10 +137,6 @@ export function TransactionsScreen() {
     const timer = setTimeout(() => setHighlight(null), 2200);
     return () => clearTimeout(timer);
   }, [highlightId, entries, setHighlight]);
-
-  const markActionUsed = () => {
-    if (data.showHint) setSetting(db, 'showSwipeHint', false);
-  };
 
   const remove = (item: TransactionListItem) => {
     deleteTransaction(db, item.id);
@@ -248,14 +242,7 @@ export function TransactionsScreen() {
             : t('transactions.allMonths', { count: data.items.length })}
         </Text>
       ) : (
-        <MonthSwitcher
-          month={month}
-          yearOnly={segment === 'monthly'}
-          onShift={(delta) => {
-            closeOpenRow();
-            shift(delta);
-          }}
-        />
+        <MonthSwitcher month={month} yearOnly={segment === 'monthly'} onShift={shift} />
       )}
       {activeChips.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -279,11 +266,6 @@ export function TransactionsScreen() {
         ]}
       />
       <SummaryPills summary={data.summary} />
-      {data.showHint && entries.length > 0 && !filtering && segment === 'list' ? (
-        <Text variant="caption" color="textMuted">
-          {t('transactions.hint')}
-        </Text>
-      ) : null}
     </View>
   );
 
@@ -294,7 +276,6 @@ export function TransactionsScreen() {
         data={segment === 'list' || allMonths ? entries : []}
         keyExtractor={(e) => e.key}
         getItemType={(e) => e.kind}
-        onScrollBeginDrag={closeOpenRow}
         ListHeaderComponent={header}
         ListFooterComponent={
           allMonths ? null : segment === 'calendar' ? (
@@ -351,12 +332,11 @@ export function TransactionsScreen() {
               </Text>
             </View>
           ) : (
-            <SwipeRow
+            <TransactionRow
               item={entry.item}
               first={entry.first}
               last={entry.last}
               highlighted={entry.item.id === highlightId}
-              onActionUsed={markActionUsed}
               onCopy={(item) => router.push({ pathname: '/transaction/copy', params: { id: item.id } })}
               onDelete={remove}
               onEdit={(item) => router.push({ pathname: '/transaction/[id]', params: { id: item.id } })}

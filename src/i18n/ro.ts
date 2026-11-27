@@ -118,7 +118,6 @@ export const ro = {
   'filters.reset': 'Resetează filtrele',
   'transactions.empty': 'Nicio tranzacție în luna aceasta.',
   'transactions.emptyCta': 'Adaugă o tranzacție',
-  'transactions.hint': 'Glisează (sau atinge) o tranzacție pentru Copiază / Șterge.',
   'transactions.list': 'Listă',
   'transactions.calendar': 'Calendar',
   'transactions.monthly': 'Lunar',

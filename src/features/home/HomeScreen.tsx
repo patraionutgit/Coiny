@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronDown } from 'lucide-react-native';
+import { ChevronDown, Settings } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -26,14 +26,6 @@ import { useTxnFilter } from '@/features/transactions/filterStore';
 
 import { loadHome } from './homeData';
 import { useHomeAccount } from './store';
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((p) => p[0] ?? '')
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
 /** Acasă dashboard. */
 export function HomeScreen() {
@@ -85,9 +77,7 @@ export function HomeScreen() {
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        <Text variant="bodyMedium" weight="700" color="accentStrong">
-          {initials(data.name) || '🙂'}
-        </Text>
+        <Settings size={24} color={colors.accentStrong} strokeWidth={2} />
       </Pressable>
     </View>
   );
@@ -103,7 +93,7 @@ export function HomeScreen() {
             // (Intrări / Ieșiri include transfers, so filter by account rather than type).
             const accountId = data.onPrimary ? null : (data.viewed?.id ?? null);
             const type = !data.onPrimary || side === null ? 'all' : side === 'in' ? 'income' : 'expense';
-            useTxnFilter.getState().setFilter({ ...NO_FILTER, type, accountId });
+            useTxnFilter.getState().openList({ ...NO_FILTER, type, accountId });
             router.navigate('/transactions');
           }}
         />
@@ -121,11 +111,12 @@ export function HomeScreen() {
           <SectionHeader
             title={t('home.recent')}
             actionLabel={t('home.seeAll')}
-            onAction={() =>
-              data.onPrimary || !data.viewed
-                ? router.navigate('/transactions')
-                : router.push({ pathname: '/account/[id]', params: { id: data.viewed.id } })
-            }
+            onAction={() => {
+              if (data.onPrimary || !data.viewed) {
+                useTxnFilter.getState().openList();
+                router.navigate('/transactions');
+              } else router.push({ pathname: '/account/[id]', params: { id: data.viewed.id } });
+            }}
           />
           {data.recent.length > 0 ? (
             <RecentCard items={data.recent} />

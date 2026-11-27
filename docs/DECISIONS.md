@@ -303,7 +303,7 @@ Newest at the bottom of each section.
 
 - Acasă: the "În cont acum" line under the month result was removed (total balance is on Conturi).
 - The month picker opens as a **centred dialog** (Sheet `centered`).
-- Statistici: the donut has a **leader line and label for each slice** (emoji, name, bold
+- Statistici: the donut has a **leader line and label for each slice** (emoji only since 2026-11-27, bold
   percentage), in columns beside the ring so labels never cover it; slices under 3% are only in
   the list below. Percentages are bold across Statistici and the category detail.
 - **No two categories look alike:** main categories of a kind get distinct colours from a

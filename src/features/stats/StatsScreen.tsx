@@ -136,7 +136,7 @@ export function StatsScreen() {
                 segments={totals.map((c) => ({
                   value: c.amount,
                   color: c.color,
-                  label: `${c.emoji} ${c.name}`,
+                  label: c.emoji,
                   percent: c.percent,
                 }))}>
                 <Text variant="caption" color="textMuted">
@@ -146,7 +146,7 @@ export function StatsScreen() {
                   variant="sectionTitle"
                   weight="800"
                   tabular
-                  style={{ fontSize: 13 }}
+                  style={{ fontSize: 17 }}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   accessibilityLabel={spokenMoney(total)}>

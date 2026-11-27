@@ -7,9 +7,9 @@ import { fontFamily } from './tokens';
 
 export type LabeledSegment = { value: number; color: string; label: string; percent: number };
 
-const HEIGHT = 280;
-const RADIUS = 56;
-const STROKE = 24;
+const HEIGHT = 320;
+const RADIUS = 88;
+const STROKE = 26;
 /** Slices smaller than this get no label (they are in the list under the chart). */
 const MIN_LABEL_PERCENT = 3;
 /** Minimum vertical distance between two labels on the same side. */
@@ -120,7 +120,7 @@ export function LabeledDonut({ segments, children }: { segments: LabeledSegment[
                   x={textX}
                   y={p.y - 3}
                   fill={colors.text}
-                  fontSize={12}
+                  fontSize={16}
                   fontFamily={fontFamily['600']}
                   textAnchor={anchor}>
                   {label}
@@ -129,7 +129,7 @@ export function LabeledDonut({ segments, children }: { segments: LabeledSegment[
                   x={textX}
                   y={p.y + 14}
                   fill={colors.text}
-                  fontSize={12}
+                  fontSize={13}
                   fontFamily={fontFamily['800']}
                   fontWeight="800"
                   textAnchor={anchor}>

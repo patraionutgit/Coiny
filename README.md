@@ -60,4 +60,4 @@ transactions with the Recurente screen, Bugete screen with rollover, search and 
 Calendar and Lunar views, favourites, app lock with the phone's biometrics/PIN, daily reminder.
 
 Not done: home-screen widgets, Maestro E2E flows, Play Store release (final app id, privacy
-policy, release signing). See  for decisions and deviations from the mock-ups.
+policy, release signing). See [docs/DECISIONS.md](docs/DECISIONS.md) for decisions and deviations from the mock-ups.

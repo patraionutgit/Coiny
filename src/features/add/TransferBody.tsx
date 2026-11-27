@@ -70,10 +70,20 @@ type Props = {
   onPickFrom: () => void;
   onPickTo: () => void;
   onPickDate: () => void;
+  /** Extra pill after the date (Repetare). */
+  repeatPill?: ReactNode;
 };
 
 /** Transfer form fields: Din / În cards with a swap button, "Sold după" hint, date, fee and note pills. */
-export function TransferFields({ accounts, middle, dateLabel, onPickFrom, onPickTo, onPickDate }: Props) {
+export function TransferFields({
+  accounts,
+  middle,
+  dateLabel,
+  onPickFrom,
+  onPickTo,
+  onPickDate,
+  repeatPill,
+}: Props) {
   const { colors } = useTheme();
   const draft = useDraft();
   const [prompt, setPrompt] = useState<'fee' | 'note' | null>(null);
@@ -113,6 +123,7 @@ export function TransferFields({ accounts, middle, dateLabel, onPickFrom, onPick
           label={dateLabel}
           onPress={onPickDate}
         />
+        {repeatPill}
         <FieldPill
           icon={<Plus size={16} color={colors.textBody} strokeWidth={2} />}
           label={draft.fee ? t('transfer.feeValue', { amount: formatMoney(draft.fee) }) : t('transfer.fee')}

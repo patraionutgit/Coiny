@@ -22,8 +22,8 @@ import {
   restoreTransaction,
   updateTransaction,
 } from '@/repositories/transactions';
+import { createRecurring } from '@/repositories/recurring';
 import { getVendor, suggestVendors } from '@/repositories/vendors';
-import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { useToast } from '@/ui/Toast';
 import { useTheme } from '@/ui/theme';
@@ -35,6 +35,7 @@ import { bankText, hasExtraInput, useDraft } from './draft';
 import { FieldPill, NoteField, VendorField } from './fields';
 import { Keypad } from './Keypad';
 import { AccountPickerSheet, DateTimeSheet } from './pickers';
+import { RepeatSheet, repeatLabel, SeriesSheet, frequencyLabel } from './repeat';
 import { checkDraft, savedMessage } from './save';
 import { balanceAfterHint, TransferFields } from './TransferBody';
 import { TypeTabs } from './TypeTabs';
@@ -71,6 +72,7 @@ function useInitDraft(editingId: string | undefined, initialType: TransactionTyp
         occurredAt: existing.occurredAt,
         vendor: existing.vendorId ? (getVendor(db, existing.vendorId)?.name ?? '') : '',
         note: existing.note ?? '',
+        recurringRuleId: existing.recurringRuleId,
       });
     } else {
       const accounts = listAccountsWithBalances(db);
@@ -137,6 +139,18 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
   const account = accounts.find((a) => a.id === draft.accountId);
   const dateLabel = formatRelative(draft.occurredAt, datePart(nowLocal()));
 
+  // New transactions choose a repetition; an existing one shows its series (if any).
+  const repeatPill =
+    draft.editingId && !draft.recurringRuleId ? null : (
+      <FieldPill
+        icon={
+          <RefreshCw size={16} color={draft.repeat ? colors.accentStrong : colors.textBody} strokeWidth={2} />
+        }
+        label={draft.editingId ? t('add.repeatTitle') : repeatLabel(draft.repeat, draft.installments)}
+        onPress={() => setOverlay('repeat')}
+      />
+    );
+
   const close = () => router.back();
   /** Closes after a save/delete without the discard prompt. */
   const leave = () => {
@@ -163,6 +177,8 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
     }
     try {
       if (draft.editingId) updateTransaction(db, draft.editingId, check.input);
+      else if (draft.repeat)
+        createRecurring(db, check.input, draft.repeat, draft.installments, datePart(nowLocal()));
       else createTransaction(db, check.input);
       setSetting(db, 'lastUsedAccountId', check.input.accountId);
     } catch (e) {
@@ -170,12 +186,17 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
       toast({ message: t('add.saveFailed') });
       return;
     }
+    const repeated =
+      !draft.editingId && draft.repeat
+        ? t('repeat.saved', { frequency: frequencyLabel(draft.repeat).toLowerCase() })
+        : null;
     toast({
-      message: savedMessage(
-        check.input,
-        categoryLabel(tree, draft.categoryId)?.text ?? null,
-        !!draft.editingId,
-      ),
+      message: [
+        savedMessage(check.input, categoryLabel(tree, draft.categoryId)?.text ?? null, !!draft.editingId),
+        repeated,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     });
     if (more && !draft.editingId) {
       draft.clearForNext();
@@ -260,6 +281,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                 onPickFrom={() => setOverlay('account')}
                 onPickTo={() => setOverlay('toAccount')}
                 onPickDate={() => setOverlay('date')}
+                repeatPill={repeatPill}
                 middle={
                   <AmountDisplay
                     ref={amountRef}
@@ -309,11 +331,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                   label={dateLabel}
                   onPress={() => setOverlay('date')}
                 />
-                <FieldPill
-                  icon={<RefreshCw size={16} color={colors.textBody} strokeWidth={2} />}
-                  label={t('add.noRepeat')}
-                  onPress={() => setOverlay('repeat')}
-                />
+                {repeatPill}
               </View>
               <VendorField
                 value={draft.vendor}
@@ -415,12 +433,21 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
           onClose={() => setOverlay(null)}
         />
       ) : null}
-      <Sheet visible={overlay === 'repeat'} onClose={() => setOverlay(null)} title={t('add.repeatTitle')}>
-        <Text variant="bodyStrong" color="accentStrong">
-          ✓ {t('add.noRepeat')}
-        </Text>
-        <Text color="textMuted">{t('add.repeatLater')}</Text>
-      </Sheet>
+      {draft.editingId && draft.recurringRuleId ? (
+        <SeriesSheet
+          ruleId={draft.recurringRuleId}
+          visible={overlay === 'repeat'}
+          onClose={() => setOverlay(null)}
+        />
+      ) : (
+        <RepeatSheet
+          visible={overlay === 'repeat'}
+          frequency={draft.repeat}
+          installments={draft.installments}
+          onChange={(value) => draft.set(value)}
+          onClose={() => setOverlay(null)}
+        />
+      )}
     </View>
   );
 }

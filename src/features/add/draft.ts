@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { evaluate, pressKey, type KeypadKey } from '@/domain/calculator';
 import type { LocalDateTime } from '@/domain/dates';
 import type { Bani } from '@/domain/money';
+import type { Frequency } from '@/domain/recurrence';
 import type { TransactionType } from '@/domain/transfers';
 
 /** The transaction being added or edited. Amount is kept as the typed expression. */
@@ -19,6 +20,11 @@ export type Draft = {
   occurredAt: LocalDateTime;
   vendor: string;
   note: string;
+  /** New transactions only: repeat it (null = Nu se repetă). */
+  repeat: Frequency | null;
+  installments: number | null;
+  /** Editing a transaction created by a recurring rule. */
+  recurringRuleId: string | null;
 };
 
 type Actions = {
@@ -40,6 +46,9 @@ const EMPTY: Omit<Draft, 'occurredAt' | 'sessionId'> = {
   fee: 0,
   vendor: '',
   note: '',
+  repeat: null,
+  installments: null,
+  recurringRuleId: null,
 };
 
 export const useDraft = create<Draft & Actions>((set, get) => ({
@@ -63,7 +72,8 @@ export const useDraft = create<Draft & Actions>((set, get) => ({
     const expr = type === 'transfer' && /[+−×÷]/.test(current.expr) ? bankText(value) : current.expr;
     set({ type, categoryId: null, expr });
   },
-  clearForNext: () => set({ expr: '', categoryId: null, vendor: '', note: '', fee: 0 }),
+  clearForNext: () =>
+    set({ expr: '', categoryId: null, vendor: '', note: '', fee: 0, repeat: null, installments: null }),
 }));
 
 /** Bani → keypad text ("4550" → "45,5", "3520000" → "35200"). */
@@ -77,5 +87,5 @@ export function bankText(value: Bani): string {
 
 /** Whether the user typed more than an amount (asks before discarding). */
 export function hasExtraInput(d: Draft): boolean {
-  return !!(d.categoryId || d.vendor.trim() || d.note.trim() || d.fee);
+  return !!(d.categoryId || d.vendor.trim() || d.note.trim() || d.fee || d.repeat);
 }

@@ -145,3 +145,20 @@ Newest at the bottom of each section.
   stand out from the near-black background.
 - Charts: the smoothed line no longer dips below zero after flat stretches (control points are
   clamped per segment).
+
+## Recurring transactions (2026-11-27)
+
+- The **Repetare** pill on a new expense, income or transfer offers Zilnic, Zile lucrătoare,
+  Săptămânal, La 2 săptămâni, Lunar, Sfârșit de lună, Anual, and "De câte ori": until stopped or
+  3 / 6 / 12 / 24 installments (the first one counts).
+- Saving creates the first transaction now and a rule (`recurring_rules`, template as JSON).
+  Later occurrences are **created when their day comes**: on app start and whenever the app
+  returns to the foreground. Missed days (phone off, app unused) are caught up; future ones are
+  never stored early, so balances and statistics only contain real past transactions.
+- Monthly and yearly dates are computed from the start date (31 Jan → 28 Feb → 31 Mar, no drift).
+- Generated transactions are normal rows linked by `recurring_rule_id`: editing or deleting one
+  does not touch the others. On such a transaction the Repetare pill shows the series and offers
+  **Oprește repetarea** (past rows stay).
+- **Setări → Tranzacții recurente** (screen "Recurente"): average monthly cost of recurring
+  expenses, the next 30 days, all active series; tap one to stop it. Editing a rule in place is
+  not supported yet: stop it and add a new one.

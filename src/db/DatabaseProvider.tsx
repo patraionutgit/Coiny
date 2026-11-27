@@ -1,6 +1,10 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { datePart, nowLocal } from '@/domain/dates';
+import { runDueRecurring } from '@/repositories/recurring';
 
 import { db } from './client';
 import { hasTransactions, seedDemo } from './demo';
@@ -18,7 +22,17 @@ function ensurePrepared(): void {
   if (prepared) return;
   if (process.env.EXPO_PUBLIC_SEED_DEMO === '1' && !hasTransactions(db)) seedDemo(db);
   else seedDefaults(db);
+  addDueRecurring();
   prepared = true;
+}
+
+/** Adds the recurring transactions due by today (app start and every return to the app). */
+function addDueRecurring(): void {
+  try {
+    runDueRecurring(db, datePart(nowLocal()));
+  } catch (e) {
+    console.error('Recurring transactions failed', e);
+  }
 }
 
 type Props = { children: ReactNode; fallback?: ReactNode; onError?: (error: Error) => ReactNode };
@@ -40,6 +54,14 @@ export function DatabaseProvider({ children, fallback = null, onError }: Props) 
     });
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    if (!success) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') addDueRecurring();
+    });
+    return () => sub.remove();
+  }, [success]);
 
   if (error) return onError ? onError(error) : null;
   if (!success) return fallback;

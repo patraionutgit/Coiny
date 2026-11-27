@@ -13,6 +13,9 @@ const base: Draft = {
   occurredAt: '2026-11-26T19:00',
   vendor: ' Lidl ',
   note: '',
+  repeat: null,
+  installments: null,
+  recurringRuleId: null,
 };
 
 describe('checkDraft', () => {

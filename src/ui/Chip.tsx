@@ -16,9 +16,16 @@ type ChipProps = {
 
 /** Fully rounded selectable chip. */
 export function Chip({ label, selected, onPress, tone = 'dark', left }: ChipProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const filled = tone === 'accent' || selected;
-  const bg = tone === 'accent' ? colors.accentSoft2 : selected ? colors.dark : colors.surface;
+  const bg =
+    tone === 'accent'
+      ? colors.accentSoft2
+      : selected
+        ? isDark
+          ? colors.accent
+          : colors.dark
+        : colors.surface;
   const fg = tone === 'accent' ? 'accentStrong' : selected ? 'onDark' : 'textBody';
   return (
     <Pressable

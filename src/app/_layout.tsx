@@ -48,11 +48,17 @@ function RootStack() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="category/[id]" options={{ animation: 'slide_from_right' }} />
-        {['settings', 'categories', 'account/new', 'account/[id]', 'account/edit/[id]', 'onboarding'].map(
-          (name) => (
-            <Stack.Screen key={name} name={name} options={{ animation: 'slide_from_right' }} />
-          ),
-        )}
+        {[
+          'settings',
+          'categories',
+          'recurring',
+          'account/new',
+          'account/[id]',
+          'account/edit/[id]',
+          'onboarding',
+        ].map((name) => (
+          <Stack.Screen key={name} name={name} options={{ animation: 'slide_from_right' }} />
+        ))}
         {['transaction/new', 'transaction/[id]', 'transaction/copy', 'transfer/new'].map((name) => (
           <Stack.Screen key={name} name={name} options={sheetOptions} />
         ))}

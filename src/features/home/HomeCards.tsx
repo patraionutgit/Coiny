@@ -20,16 +20,26 @@ import type { HomeData } from './homeData';
 
 /**
  * Gradient hero card: the viewed account's balance + the month's tiles. With more than one
- * account, the title opens the account switcher.
+ * account, the title opens the account switcher. The tiles open Tranzacții filtered to that
+ * side; the rest of the card opens Tranzacții.
  */
-export function HeroCard({ data, onSwitchAccount }: { data: HomeData; onSwitchAccount: () => void }) {
+export function HeroCard({
+  data,
+  onSwitchAccount,
+  onOpen,
+}: {
+  data: HomeData;
+  onSwitchAccount: () => void;
+  onOpen: (side: 'in' | 'out' | null) => void;
+}) {
   const canSwitch = data.accounts.length > 1;
   const title = data.viewed ? t('home.balanceOf', { name: data.viewed.name }) : t('home.balance');
   const { colors } = useTheme();
   const tile = (label: string, amount: number, up: boolean) => (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={`${label}: ${spokenMoney(amount)}`}
+      onPress={() => onOpen(up ? 'in' : 'out')}
       style={{
         flex: 1,
         padding: spacing.md,
@@ -60,11 +70,15 @@ export function HeroCard({ data, onSwitchAccount }: { data: HomeData; onSwitchAc
       <Text variant="bodyStrong" weight="700" tabular color="onAccent" numberOfLines={1} adjustsFontSizeToFit>
         {formatMoney(up ? amount : -amount, { sign: 'always' })}
       </Text>
-    </View>
+    </Pressable>
   );
 
   return (
-    <View style={[{ borderRadius: radius.cardLg, overflow: 'hidden' }, shadows.hero]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={t('home.openTransactions')}
+      onPress={() => onOpen(null)}
+      style={[{ borderRadius: radius.cardLg, overflow: 'hidden' }, shadows.hero]}>
       <Svg style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%">
         <Defs>
           <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
@@ -109,7 +123,7 @@ export function HeroCard({ data, onSwitchAccount }: { data: HomeData; onSwitchAc
           {tile(data.onPrimary ? t('summary.expenses') : t('home.moneyOut'), data.flows.moneyOut, false)}
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

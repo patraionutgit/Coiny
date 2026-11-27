@@ -87,6 +87,20 @@ export function RepeatSheet({ visible, frequency, installments, onChange, onClos
           </View>
         ) : null}
       </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onClose}
+        style={{
+          minHeight: 50,
+          borderRadius: radius.md,
+          backgroundColor: colors.accent,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <Text variant="bodyStrong" color="onAccent">
+          {t('repeat.done')}
+        </Text>
+      </Pressable>
     </Sheet>
   );
 }

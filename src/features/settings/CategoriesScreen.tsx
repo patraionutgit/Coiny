@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowLeft, ArrowUp, Plus } from 'lucide-react-native';
+import { ArrowLeft, ArrowUpDown, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -16,6 +16,7 @@ import {
 import { Card } from '@/ui/Card';
 import { FormField } from '@/ui/FormField';
 import { IconButton } from '@/ui/IconButton';
+import { ReorderList } from '@/ui/ReorderList';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 import { Sheet } from '@/ui/Sheet';
@@ -159,19 +160,14 @@ function CategorySheet({ editing, onClose }: { editing: Editing; onClose: () => 
   );
 }
 
-/** Manage categories: expense/income tabs, subcategories inline, add/edit/archive, move up. */
+/** Manage categories: expense/income tabs, subcategories inline, add/edit/archive, drag to reorder. */
 export function CategoriesScreen() {
   const { colors, tileColor } = useTheme();
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [editing, setEditing] = useState<Editing | null>(null);
   const tree = useDbQuery((d) => listCategoryTree(d, kind));
 
-  const moveUp = (ids: string[], index: number) => {
-    if (index <= 0) return;
-    const next = [...ids];
-    [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
-    reorderCategories(db, next);
-  };
+  const [reordering, setReordering] = useState(false);
 
   return (
     <Screen
@@ -187,7 +183,31 @@ export function CategoriesScreen() {
           <Text variant="screenTitle" accessibilityRole="header" style={{ flex: 1 }}>
             {t('categories.title')}
           </Text>
-          <IconButton icon={Plus} label={t('categories.add')} onPress={() => setEditing({ kind })} />
+          {reordering ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setReordering(false)}
+              style={{
+                minHeight: 44,
+                paddingHorizontal: spacing.lg,
+                borderRadius: radius.pill,
+                backgroundColor: colors.accent,
+                justifyContent: 'center',
+              }}>
+              <Text variant="bodyStrong" color="onAccent">
+                {t('categories.reorderDone')}
+              </Text>
+            </Pressable>
+          ) : (
+            <>
+              <IconButton
+                icon={ArrowUpDown}
+                label={t('categories.reorder')}
+                onPress={() => setReordering(true)}
+              />
+              <IconButton icon={Plus} label={t('categories.add')} onPress={() => setEditing({ kind })} />
+            </>
+          )}
         </View>
       }>
       <View style={{ gap: spacing.md }}>
@@ -199,72 +219,94 @@ export function CategoriesScreen() {
             { value: 'income', label: t('summary.income') },
           ]}
         />
-        {tree.map((c, index) => (
-          <Card key={c.id} style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t('categories.edit')}: ${c.name}`}
-                onPress={() => setEditing({ category: c, kind })}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: spacing.md,
-                  minHeight: 48,
-                }}>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: radius.tile,
-                    backgroundColor: tileColor(c.tint, c.color),
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                  <Text style={{ fontSize: 19 }}>{c.emoji}</Text>
+        {reordering ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="caption" color="textMuted">
+              {t('categories.reorderHint')}
+            </Text>
+            <ReorderList
+              items={tree.map((c) => ({
+                id: c.id,
+                label: c.name,
+                left: (
+                  <View
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: radius.tile,
+                      backgroundColor: tileColor(c.tint, c.color),
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <Text style={{ fontSize: 18 }}>{c.emoji}</Text>
+                  </View>
+                ),
+              }))}
+              onReorder={(ids) => reorderCategories(db, ids)}
+            />
+          </View>
+        ) : null}
+        {reordering
+          ? null
+          : tree.map((c) => (
+              <Card key={c.id} style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('categories.edit')}: ${c.name}`}
+                    onPress={() => setEditing({ category: c, kind })}
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: spacing.md,
+                      minHeight: 48,
+                    }}>
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: radius.tile,
+                        backgroundColor: tileColor(c.tint, c.color),
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text style={{ fontSize: 19 }}>{c.emoji}</Text>
+                    </View>
+                    <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+                      {c.name}
+                    </Text>
+                  </Pressable>
                 </View>
-                <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
-                  {c.name}
-                </Text>
-              </Pressable>
-              {index > 0 ? (
-                <IconButton
-                  icon={ArrowUp}
-                  variant="plain"
-                  label={`${t('categories.moveUp')}: ${c.name}`}
-                  onPress={() =>
-                    moveUp(
-                      tree.map((x) => x.id),
-                      index,
-                    )
-                  }
-                />
-              ) : null}
-            </View>
-            {c.children.map((sub) => (
-              <Pressable
-                key={sub.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('categories.edit')}: ${sub.name}`}
-                onPress={() => setEditing({ category: sub, parent: c, kind })}
-                style={{ minHeight: 40, justifyContent: 'center', paddingLeft: 52 }}>
-                <Text variant="bodyMedium" color="textBody">
-                  {sub.name}
-                </Text>
-              </Pressable>
+                {c.children.map((sub) => (
+                  <Pressable
+                    key={sub.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('categories.edit')}: ${sub.name}`}
+                    onPress={() => setEditing({ category: sub, parent: c, kind })}
+                    style={{ minHeight: 40, justifyContent: 'center', paddingLeft: 52 }}>
+                    <Text variant="bodyMedium" color="textBody">
+                      {sub.name}
+                    </Text>
+                  </Pressable>
+                ))}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setEditing({ parent: c, kind })}
+                  style={{
+                    minHeight: 40,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingLeft: 52,
+                  }}>
+                  <Plus size={14} color={colors.accent} strokeWidth={2.2} />
+                  <Text variant="captionMedium" weight="600" color="accent">
+                    {t('categories.addSub')}
+                  </Text>
+                </Pressable>
+              </Card>
             ))}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setEditing({ parent: c, kind })}
-              style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 52 }}>
-              <Plus size={14} color={colors.accent} strokeWidth={2.2} />
-              <Text variant="captionMedium" weight="600" color="accent">
-                {t('categories.addSub')}
-              </Text>
-            </Pressable>
-          </Card>
-        ))}
       </View>
       {editing ? <CategorySheet editing={editing} onClose={() => setEditing(null)} /> : null}
     </Screen>

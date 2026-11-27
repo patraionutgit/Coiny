@@ -21,6 +21,9 @@ import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
 import { BudgetCard, HeroCard, InsightCard, RecentCard, TopCategories } from './HomeCards';
+import { NO_FILTER } from '@/domain/search';
+import { useTxnFilter } from '@/features/transactions/filterStore';
+
 import { loadHome } from './homeData';
 import { useHomeAccount } from './store';
 
@@ -92,7 +95,18 @@ export function HomeScreen() {
   return (
     <Screen header={header}>
       <View style={{ gap: spacing.lg }}>
-        <HeroCard data={data} onSwitchAccount={() => setSheet('account')} />
+        <HeroCard
+          data={data}
+          onSwitchAccount={() => setSheet('account')}
+          onOpen={(side) => {
+            // Primary account: Venituri / Cheltuieli. Another account: its own transactions
+            // (Intrări / Ieșiri include transfers, so filter by account rather than type).
+            const accountId = data.onPrimary ? null : (data.viewed?.id ?? null);
+            const type = !data.onPrimary || side === null ? 'all' : side === 'in' ? 'income' : 'expense';
+            useTxnFilter.getState().setFilter({ ...NO_FILTER, type, accountId });
+            router.navigate('/transactions');
+          }}
+        />
         <BudgetCard
           data={data}
           onSetBudget={() => (data.budget ? router.push('/budgets') : setSheet('budget'))}

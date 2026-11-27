@@ -20,6 +20,8 @@ type AccountProps = {
   disabledId?: string | null;
   onSelect: (id: string) => void;
   onClose: () => void;
+  /** Shows "+ Cont nou" under the list. */
+  onNewAccount?: () => void;
 };
 
 /** List of accounts with balances; tapping one selects it and closes the sheet. */
@@ -30,6 +32,7 @@ export function AccountPickerSheet({
   disabledId,
   onSelect,
   onClose,
+  onNewAccount,
 }: AccountProps) {
   const { colors } = useTheme();
   return (
@@ -85,6 +88,36 @@ export function AccountPickerSheet({
               </Pressable>
             );
           })}
+        {onNewAccount ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              onClose();
+              onNewAccount();
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.md,
+              minHeight: 56,
+              paddingHorizontal: spacing.md,
+            }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: radius.tile,
+                backgroundColor: colors.accentSoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <Plus size={20} color={colors.accentStrong} strokeWidth={2.4} />
+            </View>
+            <Text variant="bodyStrong" color="accentStrong">
+              {t('add.newAccount')}
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </Sheet>
   );

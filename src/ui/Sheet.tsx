@@ -9,6 +9,7 @@ import { IconButton } from './IconButton';
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { radius, spacing } from './tokens';
+import { useKeyboardHeight } from './useKeyboardHeight';
 
 type Props = {
   visible: boolean;
@@ -21,6 +22,7 @@ type Props = {
 export function Sheet({ visible, onClose, title, children }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -43,7 +45,9 @@ export function Sheet({ visible, onClose, title, children }: Props) {
             borderTopRightRadius: radius.sheet,
             paddingHorizontal: spacing.xl,
             paddingTop: spacing.sm,
-            paddingBottom: insets.bottom + spacing.xl,
+            // Above the keyboard while typing, above the navigation bar otherwise.
+            paddingBottom: keyboard > 0 ? keyboard + insets.bottom + spacing.md : insets.bottom + spacing.xl,
+            maxHeight: '92%',
             gap: spacing.md,
           }}>
           <View

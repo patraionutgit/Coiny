@@ -9,7 +9,7 @@ import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { datePart, formatDayHeader, nowLocal, type LocalDate } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
 import { monthOf, monthRange, type MonthKey } from '@/domain/periods';
-import { activeFilterCount, isFiltering, matchesFilter, NO_FILTER, type TxnFilter } from '@/domain/search';
+import { activeFilterCount, isFiltering, matchesFilter, type TxnFilter } from '@/domain/search';
 import { summarize, type View as TxnView } from '@/domain/transfers';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
@@ -36,6 +36,7 @@ import { fontFamily, radius, sizes, spacing } from '@/ui/tokens';
 
 import { CalendarView } from './CalendarView';
 import { FilterSheet } from './FilterSheet';
+import { useTxnFilter } from './filterStore';
 import { MonthlyView, type MonthRow } from './MonthlyView';
 import { useHighlight } from './highlight';
 import { SummaryPills } from './SummaryPills';
@@ -68,7 +69,7 @@ export function TransactionsScreen() {
   const [segment, setSegment] = useState<'list' | 'calendar' | 'monthly'>('list');
   const [searchOpen, setSearchOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filter, setFilter] = useState<TxnFilter>(NO_FILTER);
+  const { filter, setFilter } = useTxnFilter();
   // A search looks through every month; filters alone apply to the shown month.
   const allMonths = filter.query.trim() !== '';
   const filtering = isFiltering(filter);

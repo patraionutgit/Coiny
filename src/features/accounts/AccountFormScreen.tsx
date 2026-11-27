@@ -6,6 +6,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import type { AccountGroupType } from '@/db/schema';
 import { formatMoney, parseMoney } from '@/domain/money';
+import { useDraft } from '@/features/add/draft';
 import { t } from '@/i18n';
 import {
   archiveAccount,
@@ -46,7 +47,14 @@ const moneyText = (bani: number | null | undefined) =>
 const toBani = (text: string) => parseMoney(text.replace(/\s/g, '').replace(/\./g, '')) ?? 0;
 
 /** Add (type grid → form) or edit an account, with a live preview card. */
-export function AccountFormScreen({ id }: { id?: string }) {
+export function AccountFormScreen({
+  id,
+  selectFor,
+}: {
+  id?: string;
+  /** Opened from the add sheet's account picker: select the new account there. */
+  selectFor?: 'account' | 'toAccount';
+}) {
   const { colors } = useTheme();
   const toast = useToast();
   const groups = useDbQuery((d) => listGroups(d));
@@ -146,7 +154,11 @@ export function AccountFormScreen({ id }: { id?: string }) {
       goalAmount: isSavings ? toBani(goal) || null : null,
     };
     if (existing) updateAccount(db, existing.id, { ...input, hidden });
-    else createAccount(db, input);
+    else {
+      const newId = createAccount(db, input);
+      if (selectFor === 'toAccount') useDraft.getState().set({ toAccountId: newId });
+      else if (selectFor === 'account') useDraft.getState().set({ accountId: newId });
+    }
     toast({ message: t('accountForm.saved') });
     router.back();
   };

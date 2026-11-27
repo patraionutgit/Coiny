@@ -480,6 +480,12 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
         disabledId={isTransfer ? (overlay === 'toAccount' ? draft.accountId : draft.toAccountId) : null}
         onSelect={(id) => draft.set(overlay === 'toAccount' ? { toAccountId: id } : { accountId: id })}
         onClose={() => setOverlay(null)}
+        onNewAccount={() =>
+          router.push({
+            pathname: '/account/new',
+            params: { selectFor: overlay === 'toAccount' ? 'toAccount' : 'account' },
+          })
+        }
       />
       {overlay === 'date' ? (
         <DateTimeSheet

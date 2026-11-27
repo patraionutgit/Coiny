@@ -198,3 +198,12 @@ Newest at the bottom of each section.
   pills show the year's totals. Month totals use the transactions-list rules (Sold includes
   transfers out of the current account when that setting is on).
 - Search and filters also apply to both views.
+
+## Favourites (2026-11-27)
+
+- On an existing transaction, **Adaugă la favorite** (★) saves what the form shows (type, amount,
+  account, category, vendor, note; transfers too). New transactions show the favourites as chips
+  at the top; one tap fills the form with today's date. Long-press a chip to remove it.
+- Stored in settings as JSON (max 12, newest first): part of backups, no schema change. A
+  favourite whose account or category was later archived still fills the form; saving then
+  asks for a valid choice as usual.

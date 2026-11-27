@@ -1,5 +1,5 @@
 import { router, usePreventRemove } from 'expo-router';
-import { CalendarDays, Copy, RefreshCw, Trash2, X } from 'lucide-react-native';
+import { CalendarDays, Copy, RefreshCw, Star, Trash2, X } from 'lucide-react-native';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ import {
   restoreTransaction,
   updateTransaction,
 } from '@/repositories/transactions';
+import { addFavorite, favoriteForTransaction, listFavorites, removeFavorite } from '@/repositories/favorites';
 import { createRecurring } from '@/repositories/recurring';
 import { getVendor, suggestVendors } from '@/repositories/vendors';
 import { Text } from '@/ui/Text';
@@ -35,6 +36,7 @@ import { bankText, hasExtraInput, useDraft } from './draft';
 import { FieldPill, NoteField, VendorField } from './fields';
 import { Keypad } from './Keypad';
 import { AccountPickerSheet, DateTimeSheet } from './pickers';
+import { FavoritesRow, favoriteToDraft } from './favorites';
 import { RepeatSheet, repeatLabel, SeriesSheet, frequencyLabel } from './repeat';
 import { checkDraft, savedMessage } from './save';
 import { balanceAfterHint, TransferFields } from './TransferBody';
@@ -111,6 +113,9 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
   const vendorQuery = draft.vendor;
   const vendorCategory = draft.categoryId;
   const suggestions = useDbQuery((d) => suggestVendors(d, vendorQuery, vendorCategory));
+  const favorites = useDbQuery((d) => listFavorites(d));
+  const draftEditingId = draft.editingId;
+  const starred = useDbQuery((d) => (draftEditingId ? favoriteForTransaction(d, draftEditingId) : undefined));
 
   // Ask before discarding anything more than an amount (Android back, X, scrim).
   const [allowLeave, setAllowLeave] = useState(false);
@@ -150,6 +155,34 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
         onPress={() => setOverlay('repeat')}
       />
     );
+
+  /** ⭐ on an existing transaction: saves what the form shows as a favourite (or removes it). */
+  const toggleFavorite = () => {
+    if (starred) {
+      removeFavorite(db, starred.id);
+      return;
+    }
+    const check = checkDraft(draft);
+    if (!check.ok) return;
+    const i = check.input;
+    const label =
+      i.type === 'transfer'
+        ? `${accounts.find((a) => a.id === i.accountId)?.name ?? ''} → ${accounts.find((a) => a.id === i.toAccountId)?.name ?? ''}`
+        : (i.vendorName ?? i.note ?? categoryLabel(tree, draft.categoryId)?.text ?? '');
+    addFavorite(db, {
+      sourceId: draft.editingId,
+      label,
+      type: i.type,
+      amount: i.amount,
+      accountId: i.accountId,
+      toAccountId: i.toAccountId ?? null,
+      fee: i.fee ?? 0,
+      categoryId: i.categoryId ?? null,
+      vendor: i.vendorName ?? '',
+      note: i.note ?? '',
+    });
+    toast({ message: t('favorites.addedToast') });
+  };
 
   const close = () => router.back();
   /** Closes after a save/delete without the discard prompt. */
@@ -273,6 +306,16 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
           contentContainerStyle={{ gap: spacing.md }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
+          {draft.editingId ? null : (
+            <FavoritesRow
+              favorites={favorites}
+              onApply={(f) => {
+                draft.set(favoriteToDraft(f));
+                setPickerOpen(false);
+                setError(null);
+              }}
+            />
+          )}
           {isTransfer ? (
             <>
               <TransferFields
@@ -342,7 +385,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
             </>
           )}
           {draft.editingId ? (
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
               <FieldPill
                 icon={<Copy size={16} color={colors.transferText} strokeWidth={2} />}
                 label={t('add.copy')}
@@ -354,6 +397,19 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                 icon={<Trash2 size={16} color={colors.expenseText} strokeWidth={2} />}
                 label={t('add.delete')}
                 onPress={remove}
+              />
+              <FieldPill
+                icon={
+                  <Star
+                    size={16}
+                    color={colors.accentStrong}
+                    fill={starred ? colors.accentStrong : 'transparent'}
+                    strokeWidth={2}
+                  />
+                }
+                label={starred ? t('favorites.added') : t('favorites.add')}
+                accessibilityLabel={starred ? t('favorites.remove') : t('favorites.add')}
+                onPress={toggleFavorite}
               />
             </View>
           ) : null}

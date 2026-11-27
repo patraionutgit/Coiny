@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 import { settings } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 
+import type { Favorite } from './favorites';
+
 export type Settings = {
   mainCurrency: string;
   monthStartDay: number;
@@ -15,6 +17,8 @@ export type Settings = {
   lastUsedAccountId: string | null;
   profileName: string;
   onboardingDone: boolean;
+  /** Saved transactions to add in one tap (newest first). */
+  favorites: Favorite[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -28,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastUsedAccountId: null,
   profileName: '',
   onboardingDone: false,
+  favorites: [],
 };
 
 type Key = keyof Settings;

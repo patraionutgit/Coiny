@@ -4,14 +4,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
-import { datePart, formatMonthTitle, nowLocal } from '@/domain/dates';
+import { formatMonthTitle } from '@/domain/dates';
 import { formatMoney, parseMoney, spokenMoney } from '@/domain/money';
-import { lastMonths, monthOf } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { setBudget } from '@/repositories/budgets';
-import { getSettings } from '@/repositories/settings';
 import { EmptyState } from '@/ui/EmptyState';
+import { MonthPickerSheet } from '@/ui/MonthSwitcher';
 import { PromptSheet } from '@/ui/PromptSheet';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
@@ -34,8 +33,6 @@ export function HomeScreen() {
   const { accountId, setAccountId } = useHomeAccount();
   const data = useDbQuery((d) => loadHome(d, month, accountId));
   const [sheet, setSheet] = useState<'month' | 'budget' | 'account' | null>(null);
-  const today = datePart(nowLocal());
-  const months = lastMonths(monthOf(today, getSettings(db).monthStartDay), 12).reverse();
 
   const header = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.lg }}>
@@ -131,34 +128,9 @@ export function HomeScreen() {
         />
       )}
 
-      <Sheet visible={sheet === 'month'} onClose={() => setSheet(null)} title={t('home.chooseMonth')}>
-        <ScrollView style={{ maxHeight: 380 }}>
-          {months.map((m) => {
-            const active = m.year === month.year && m.month === month.month;
-            return (
-              <Pressable
-                key={`${m.year}-${m.month}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  setMonth(m);
-                  setSheet(null);
-                }}
-                style={{
-                  minHeight: 48,
-                  justifyContent: 'center',
-                  paddingHorizontal: spacing.md,
-                  borderRadius: radius.md,
-                  backgroundColor: active ? colors.accentSoft : 'transparent',
-                }}>
-                <Text variant="bodyStrong" color={active ? 'accentStrong' : 'text'}>
-                  {formatMonthTitle(m.year, m.month)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </Sheet>
+      {sheet === 'month' ? (
+        <MonthPickerSheet visible month={month} onSelect={setMonth} onClose={() => setSheet(null)} />
+      ) : null}
       <Sheet visible={sheet === 'account'} onClose={() => setSheet(null)} title={t('home.chooseAccount')}>
         <ScrollView style={{ maxHeight: 420 }}>
           {data.accounts.map((a) => {

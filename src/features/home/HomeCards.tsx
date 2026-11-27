@@ -36,11 +36,15 @@ export function HeroCard({
   onSwitchAccount: () => void;
   onOpen: (side: 'in' | 'out' | null) => void;
 }) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const canSwitch = data.accounts.length > 1;
   const monthLabel = monthName(data.month.month).toLowerCase();
   const title = data.viewed
-    ? t('home.monthBalanceOf', { month: monthLabel, name: data.viewed.name })
-    : t('home.monthBalance', { month: monthLabel });
+    ? t(data.forecast ? 'home.forecastOf' : 'home.monthBalanceOf', {
+        month: monthLabel,
+        name: data.viewed.name,
+      })
+    : t(data.forecast ? 'home.forecast' : 'home.monthBalance', { month: monthLabel });
   const { colors } = useTheme();
   const tile = (label: string, amount: number, up: boolean) => (
     <Pressable
@@ -85,8 +89,10 @@ export function HeroCard({
       accessibilityRole="button"
       accessibilityHint={t('home.openTransactions')}
       onPress={() => onOpen(null)}
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       style={[{ borderRadius: radius.cardLg, overflow: 'hidden' }, shadows.hero]}>
-      <Svg style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%">
+      {/* Sized from the card's layout so the gradient follows it when it grows (forecast note). */}
+      <Svg style={{ position: 'absolute', top: 0, left: 0 }} width={size.width} height={size.height}>
         <Defs>
           <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={colors.accent} />
@@ -124,6 +130,11 @@ export function HeroCard({
             style={{ fontSize: 38 }}>
             {formatMoney(data.monthBalance)}
           </Text>
+          {data.forecast ? (
+            <Text variant="caption" style={{ color: 'rgba(255,255,255,0.8)' }}>
+              {t('home.forecastHint')}
+            </Text>
+          ) : null}
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
           {tile(data.onPrimary ? t('summary.income') : t('home.moneyIn'), data.flows.moneyIn, true)}

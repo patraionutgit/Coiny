@@ -17,7 +17,9 @@ import { listTransactions, rowTitle } from '@/repositories/transactions';
  * account: the ING → Economii transfer is −500 on ING and +500 on Economii. Budget, top
  * categories and the insight stay about all spending.
  *
- * Nothing dated after today counts here (balance, tiles, budget, top categories, recent):
+ * A month that has not started yet is shown as a forecast: everything already planned for it
+ * (installments, a salary dated the 1st). Otherwise nothing dated after today counts here
+ * (balance, tiles, budget, top categories, recent):
  * installments or recurring payments already written for later in the month show on
  * Tranzacții at their date, but Acasă is about where the money stands now.
  */
@@ -30,7 +32,10 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
   const today = datePart(nowLocal());
   const fullMonth = monthRange(month, settings.monthStartDay);
   const tomorrow = addDays(today, 1);
-  const range = { start: fullMonth.start, end: fullMonth.end < tomorrow ? fullMonth.end : tomorrow };
+  const forecast = fullMonth.start > today;
+  const range = forecast
+    ? fullMonth
+    : { start: fullMonth.start, end: fullMonth.end < tomorrow ? fullMonth.end : tomorrow };
   const previous = monthRange(addMonths(month, -1), settings.monthStartDay);
   const totals = categoryTotals(db, range, 'expense');
   const expensesTotal = totals.reduce((s, c) => s + c.amount, 0);
@@ -76,6 +81,8 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
      */
     monthBalance: onPrimary ? summary.balance : flows.moneyIn - flows.moneyOut,
     month,
+    /** The month has not started: figures are what is already planned for it. */
+    forecast,
     flows,
     budget: budgetStatusFor(db, range, null),
     /** Expenses as a share of income ("bugetul" is what came in this month). */
@@ -93,15 +100,17 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
       /** Share of the month's income, whole percent (null without income). */
       ofIncome: income > 0 ? Math.round((c.amount * 100) / income) : null,
     })),
-    insights: buildInsights({
-      current: totals,
-      previous: previousTotals,
-      spent: expensesTotal,
-      previousToDate,
-      income,
-      biggest: biggest ? { title: rowTitle(biggest), amount: biggest.amount } : null,
-      days,
-    }),
+    insights: forecast
+      ? []
+      : buildInsights({
+          current: totals,
+          previous: previousTotals,
+          spent: expensesTotal,
+          previousToDate,
+          income,
+          biggest: biggest ? { title: rowTitle(biggest), amount: biggest.amount } : null,
+          days,
+        }),
     recent: listTransactions(db, { range, view }).slice(0, 4),
   };
 }

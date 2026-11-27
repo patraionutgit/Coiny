@@ -341,3 +341,12 @@ Newest at the bottom of each section.
   Installment plans made before this change are completed on the next app start.
 - Rows of an installment plan show their number after the title: **"BCR (1/3)"**.
 - Stopping an installment plan keeps the rows up to today and deletes the future ones.
+
+## Forecast for future months on Acasă (2026-11-27)
+
+- A month that has not started yet is shown as **"Estimat {lună}"**: everything already planned
+  for it counts (installments written ahead, a salary dated the 1st, recurring payments created
+  early), with a note under the amount. The current and past months still count only up to today.
+  The insights carousel is hidden for a forecast.
+- Acasă's month chooser is the same centred dialog as elsewhere (year switcher + 12 months), so
+  future months can be picked.

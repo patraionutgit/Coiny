@@ -7,7 +7,7 @@ import { biggestChange } from '@/domain/insights';
 import { monthRange, lastMonths } from '@/domain/periods';
 import type { View } from '@/domain/transfers';
 import { getPrimaryAccount, listAccountsWithBalances, netWorthOf } from '@/repositories/accounts';
-import { budgetStatusFor } from '@/repositories/budgets';
+import { budgetStatusFor, listCategoryBudgets, setBudget } from '@/repositories/budgets';
 import { listCategoryTree } from '@/repositories/categories';
 import {
   categoryTotals,
@@ -189,6 +189,24 @@ describe('demo data matches the mock-ups', () => {
 
     // An unknown or deleted account falls back to the primary one.
     expect(loadHome(db, nov, 'missing').viewed?.name).toBe('ING · Cont curent');
+  });
+
+  it('Bugete: category budgets, most used first', () => {
+    expect(listCategoryBudgets(db, NOV).map((b) => [b.name, b.spent, b.budget, b.status])).toEqual([
+      ['Haine', 19900, 15000, 'over'],
+      ['Mâncare', 24050, 60000, 'ok'],
+      ['Transport', 5200, 15000, 'ok'],
+      ['Distracție', 2500, 20000, 'ok'],
+    ]);
+  });
+
+  it('Bugete: rollover adds what was left last month', () => {
+    const food = listCategoryTree(db, 'expense').find((c) => c.name === 'Mâncare')!;
+    setBudget(db, food.id, 60000, true);
+    // October food: 310 lei of 600 → 290 lei carried into November.
+    expect(budgetStatusFor(db, NOV, food.id)).toMatchObject({ base: 60000, carried: 29000, budget: 89000 });
+    setBudget(db, food.id, 60000, false);
+    expect(budgetStatusFor(db, NOV, food.id)).toMatchObject({ carried: 0, budget: 60000 });
   });
 
   it('Acasă insight compares with October', () => {

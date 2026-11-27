@@ -1,10 +1,10 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { budgets, type BudgetRow } from '@/db/schema';
+import { budgets, categories, type BudgetRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { budgetProgress, type BudgetProgress } from '@/domain/budgets';
 import type { Bani } from '@/domain/money';
-import type { DateRange } from '@/domain/periods';
+import { previousMonthRange, type DateRange } from '@/domain/periods';
 import { newId, nowUtc } from '@/utils/id';
 
 import { kindTotal } from './stats';
@@ -42,14 +42,68 @@ export function removeBudget(db: AppDb, categoryId: string | null): void {
     .run();
 }
 
-/** Spending vs. budget for the period; undefined when no budget is set. */
+export type BudgetStatusWithCarry = BudgetProgress & {
+  /** The budget as set (before any carry). */
+  base: Bani;
+  /** Unspent amount carried over from the previous month ("Reportează restul"). */
+  carried: Bani;
+  rollover: boolean;
+};
+
+function statusOf(db: AppDb, budget: BudgetRow, range: DateRange): BudgetStatusWithCarry {
+  const categoryId = budget.categoryId ?? undefined;
+  let carried = 0;
+  if (budget.rollover) {
+    // One month back: what was left last month (never negative).
+    const spentBefore = kindTotal(db, previousMonthRange(range), 'expense', categoryId);
+    carried = Math.max(0, budget.amount - spentBefore);
+  }
+  const spent = kindTotal(db, range, 'expense', categoryId);
+  return {
+    ...budgetProgress(spent, budget.amount + carried),
+    base: budget.amount,
+    carried,
+    rollover: budget.rollover,
+  };
+}
+
+/**
+ * Spending vs. budget for a budget month; undefined when no budget is set. With rollover, last
+ * month's unspent amount is added to this month's budget.
+ */
 export function budgetStatusFor(
   db: AppDb,
   range: DateRange,
   categoryId: string | null,
-): BudgetProgress | undefined {
+): BudgetStatusWithCarry | undefined {
   const budget = getBudget(db, categoryId);
-  if (!budget) return undefined;
-  const spent = kindTotal(db, range, 'expense', categoryId ?? undefined);
-  return budgetProgress(spent, budget.amount);
+  return budget ? statusOf(db, budget, range) : undefined;
+}
+
+export type CategoryBudget = BudgetStatusWithCarry & {
+  categoryId: string;
+  name: string;
+  emoji: string;
+  tint: string;
+  color: string;
+};
+
+/** Category budgets for the Bugete screen: over budget first, then by share used. */
+export function listCategoryBudgets(db: AppDb, range: DateRange): CategoryBudget[] {
+  const rows = db
+    .select({ budget: budgets, category: categories })
+    .from(budgets)
+    .innerJoin(categories, eq(budgets.categoryId, categories.id))
+    .where(and(isNull(budgets.deletedAt), isNull(categories.deletedAt), eq(categories.archived, false)))
+    .all();
+  return rows
+    .map(({ budget, category }) => ({
+      ...statusOf(db, budget, range),
+      categoryId: category.id,
+      name: category.name,
+      emoji: category.emoji,
+      tint: category.tint,
+      color: category.color,
+    }))
+    .sort((a, b) => b.ratio - a.ratio || a.name.localeCompare(b.name));
 }

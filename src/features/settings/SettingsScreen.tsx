@@ -186,6 +186,7 @@ export function SettingsScreen() {
         </Section>
         <Section title={t('settings.organize')}>
           <Row label={t('settings.categories')} onPress={() => router.push('/categories')} />
+          <Row label={t('settings.budgets')} onPress={() => router.push('/budgets')} />
           <Row label={t('settings.recurring')} onPress={() => router.push('/recurring')} />
           <Row label={t('settings.accounts')} onPress={() => router.navigate('/accounts')} />
         </Section>

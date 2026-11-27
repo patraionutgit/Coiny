@@ -39,6 +39,12 @@ export function monthRange(key: MonthKey, monthStartDay = 1): DateRange {
   };
 }
 
+/** The budget month before a month range (same start day). */
+export function previousMonthRange(range: DateRange): DateRange {
+  const { year, month, day } = parseLocalDate(range.start);
+  return monthRange(shiftMonth({ year, month }, -1), day);
+}
+
 /** Which budget month a date belongs to. */
 export function monthOf(date: LocalDate, monthStartDay = 1): MonthKey {
   const { year, month, day } = parseLocalDate(date);

@@ -93,7 +93,10 @@ export function HomeScreen() {
     <Screen header={header}>
       <View style={{ gap: spacing.lg }}>
         <HeroCard data={data} onSwitchAccount={() => setSheet('account')} />
-        <BudgetCard data={data} onSetBudget={() => setSheet('budget')} />
+        <BudgetCard
+          data={data}
+          onSetBudget={() => (data.budget ? router.push('/budgets') : setSheet('budget'))}
+        />
       </View>
       {data.top.length > 0 ? (
         <>

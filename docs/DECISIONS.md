@@ -162,3 +162,14 @@ Newest at the bottom of each section.
 - **Setări → Tranzacții recurente** (screen "Recurente"): average monthly cost of recurring
   expenses, the next 30 days, all active series; tap one to stop it. Editing a rule in place is
   not supported yet: stop it and add a new one.
+
+## Budgets screen (2026-11-27)
+
+- **Bugete** (from the Acasă budget card once a budget exists, or Setări → Bugete): month
+  switcher, overall budget with "Poți cheltui ~X pe zi" for the current month, and category
+  budgets sorted by share used, coloured green → amber (≥ 75%) → red (over, with a badge).
+- Tap a budget to change the amount, turn on **Reportează restul în luna următoare** or delete
+  it; "Buget nou" picks a main expense category without a budget.
+- Rollover carries **one month back only**: this month's budget = amount + what was left last
+  month (never negative). It is shown as "Include X reportați din luna trecută". Chained carries
+  over several months are not added up.

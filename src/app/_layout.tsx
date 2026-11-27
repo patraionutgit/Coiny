@@ -52,6 +52,7 @@ function RootStack() {
           'settings',
           'categories',
           'recurring',
+          'budgets',
           'account/new',
           'account/[id]',
           'account/edit/[id]',

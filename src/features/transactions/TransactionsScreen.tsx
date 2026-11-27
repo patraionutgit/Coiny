@@ -1,18 +1,20 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { Search, SlidersHorizontal } from 'lucide-react-native';
+import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { formatDayHeader, type LocalDate } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
 import { monthRange } from '@/domain/periods';
-import type { View as TxnView } from '@/domain/transfers';
+import { activeFilterCount, isFiltering, matchesFilter, NO_FILTER, type TxnFilter } from '@/domain/search';
+import { summarize, type View as TxnView } from '@/domain/transfers';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
-import { getPrimaryAccount } from '@/repositories/accounts';
+import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
+import { listCategoryTree } from '@/repositories/categories';
 import { getSettings, setSetting } from '@/repositories/settings';
 import { periodSummary } from '@/repositories/stats';
 import {
@@ -29,8 +31,10 @@ import { SegmentedControl } from '@/ui/SegmentedControl';
 import { Text } from '@/ui/Text';
 import { useToast } from '@/ui/Toast';
 import { useTheme } from '@/ui/theme';
-import { sizes, spacing } from '@/ui/tokens';
+import { Chip } from '@/ui/Chip';
+import { fontFamily, radius, sizes, spacing } from '@/ui/tokens';
 
+import { FilterSheet } from './FilterSheet';
 import { useHighlight } from './highlight';
 import { SummaryPills } from './SummaryPills';
 import { closeOpenRow, SwipeRow } from './SwipeRow';
@@ -60,18 +64,46 @@ export function TransactionsScreen() {
   const setHighlight = useHighlight((s) => s.set);
   const listRef = useRef<FlashListRef<ListEntry>>(null);
   const [segment, setSegment] = useState<'list' | 'calendar' | 'monthly'>('list');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filter, setFilter] = useState<TxnFilter>(NO_FILTER);
+  // A search looks through every month; filters alone apply to the shown month.
+  const allMonths = filter.query.trim() !== '';
+  const filtering = isFiltering(filter);
 
   const data = useDbQuery((d) => {
     const settings = getSettings(d);
     const primary = getPrimaryAccount(d);
     const view: TxnView = { kind: 'overview', perspectiveAccountId: primary?.id ?? '' };
-    const range = monthRange(month, settings.monthStartDay);
+    const range = allMonths
+      ? { start: '0000-01-01', end: '9999-12-31' }
+      : monthRange(month, settings.monthStartDay);
+    const all = listTransactions(d, { range, view });
+    const items = filtering ? all.filter((item) => matchesFilter(item, filter)) : all;
+    const categories = [...listCategoryTree(d, 'expense'), ...listCategoryTree(d, 'income')];
     return {
       showHint: settings.showSwipeHint,
-      summary: periodSummary(d, range, view, settings.includeTransfersInSold),
-      items: listTransactions(d, { range, view }),
+      summary: filtering
+        ? summarize(items, view, settings.includeTransfersInSold)
+        : periodSummary(d, range, view, settings.includeTransfersInSold),
+      items,
+      accountName: listAccountsWithBalances(d).find((a) => a.id === filter.accountId)?.name ?? '',
+      categoryName: categories.find((c) => c.id === filter.categoryId)?.name ?? '',
     };
   });
+  const filterCount = activeFilterCount(filter);
+  const typeLabel =
+    filter.type === 'expense'
+      ? t('filters.expenses')
+      : filter.type === 'income'
+        ? t('filters.incomes')
+        : t('filters.transfers');
+  const activeChips: { key: string; label: string; clear: Partial<TxnFilter> }[] = [];
+  if (filter.type !== 'all') activeChips.push({ key: 'type', label: typeLabel, clear: { type: 'all' } });
+  if (filter.accountId)
+    activeChips.push({ key: 'account', label: data.accountName, clear: { accountId: null } });
+  if (filter.categoryId)
+    activeChips.push({ key: 'category', label: data.categoryName, clear: { categoryId: null } });
   const entries = useMemo(() => flatten(data.items), [data.items]);
 
   // Scroll to a freshly copied row, then clear the highlight after the fade.
@@ -98,30 +130,119 @@ export function TransactionsScreen() {
 
   const header = (
     <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="screenTitle" accessibilityRole="header">
-          {t('transactions.title')}
-        </Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: spacing.sm,
+        }}>
+        {searchOpen ? (
+          <View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              minHeight: 48,
+              paddingLeft: 14,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: colors.accent,
+              backgroundColor: colors.surface,
+            }}>
+            <Search size={18} color={colors.textMuted} strokeWidth={2} />
+            <TextInput
+              autoFocus
+              value={filter.query}
+              onChangeText={(query) => setFilter({ ...filter, query })}
+              placeholder={t('transactions.searchPlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel={t('common.search')}
+              returnKeyType="search"
+              style={{
+                flex: 1,
+                fontFamily: fontFamily['400'],
+                fontSize: 15,
+                color: colors.text,
+                paddingVertical: 8,
+              }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('transactions.closeSearch')}
+              onPress={() => {
+                setFilter({ ...filter, query: '' });
+                setSearchOpen(false);
+              }}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <X size={18} color={colors.textMuted} strokeWidth={2.2} />
+            </Pressable>
+          </View>
+        ) : (
+          <Text variant="screenTitle" accessibilityRole="header">
+            {t('transactions.title')}
+          </Text>
+        )}
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <IconButton
-            icon={Search}
-            label={t('common.search')}
-            onPress={() => toast({ message: t('common.comingSoon') })}
-          />
-          <IconButton
-            icon={SlidersHorizontal}
-            label={t('common.filter')}
-            onPress={() => toast({ message: t('common.comingSoon') })}
-          />
+          {searchOpen ? null : (
+            <IconButton icon={Search} label={t('common.search')} onPress={() => setSearchOpen(true)} />
+          )}
+          <View>
+            <IconButton
+              icon={SlidersHorizontal}
+              label={filterCount ? `${t('common.filter')} (${filterCount})` : t('common.filter')}
+              onPress={() => setFiltersOpen(true)}
+            />
+            {filterCount ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: -4,
+                  right: -4,
+                  minWidth: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  backgroundColor: colors.accent,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Text variant="caption" weight="700" color="onAccent" style={{ fontSize: 11 }}>
+                  {filterCount}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
       </View>
-      <MonthSwitcher
-        month={month}
-        onShift={(delta) => {
-          closeOpenRow();
-          shift(delta);
-        }}
-      />
+      {allMonths ? (
+        <Text variant="captionMedium" color="textSubtle">
+          {data.items.length === 1
+            ? t('transactions.allMonthsOne')
+            : t('transactions.allMonths', { count: data.items.length })}
+        </Text>
+      ) : (
+        <MonthSwitcher
+          month={month}
+          onShift={(delta) => {
+            closeOpenRow();
+            shift(delta);
+          }}
+        />
+      )}
+      {activeChips.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {activeChips.map((c) => (
+            <Chip
+              key={c.key}
+              label={`${c.label}  ✕`}
+              tone="accent"
+              onPress={() => setFilter({ ...filter, ...c.clear })}
+            />
+          ))}
+        </View>
+      ) : null}
       <SegmentedControl
         value={segment}
         onChange={setSegment}
@@ -133,7 +254,7 @@ export function TransactionsScreen() {
         ]}
       />
       <SummaryPills summary={data.summary} />
-      {data.showHint && entries.length > 0 ? (
+      {data.showHint && entries.length > 0 && !filtering ? (
         <Text variant="caption" color="textMuted">
           {t('transactions.hint')}
         </Text>
@@ -151,13 +272,18 @@ export function TransactionsScreen() {
         onScrollBeginDrag={closeOpenRow}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <EmptyState
-            emoji="🧾"
-            text={t('transactions.empty')}
-            ctaLabel={t('transactions.emptyCta')}
-            onCta={() => router.push('/transaction/new')}
-          />
+          filtering ? (
+            <EmptyState emoji="🔍" text={t('transactions.nothingFound')} />
+          ) : (
+            <EmptyState
+              emoji="🧾"
+              text={t('transactions.empty')}
+              ctaLabel={t('transactions.emptyCta')}
+              onCta={() => router.push('/transaction/new')}
+            />
+          )
         }
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: spacing.screenX,
           paddingBottom: sizes.tabBarHeight + insets.bottom + spacing.xxxl,
@@ -193,6 +319,12 @@ export function TransactionsScreen() {
             />
           )
         }
+      />
+      <FilterSheet
+        visible={filtersOpen}
+        filter={filter}
+        onChange={setFilter}
+        onClose={() => setFiltersOpen(false)}
       />
     </View>
   );

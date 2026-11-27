@@ -173,3 +173,15 @@ Newest at the bottom of each section.
 - Rollover carries **one month back only**: this month's budget = amount + what was left last
   month (never negative). It is shown as "Include X reportați din luna trecută". Chained carries
   over several months are not added up.
+
+## Search and filters on Tranzacții (2026-11-27)
+
+- **Caută** opens a search field. A search looks through **all months** (the month switcher is
+  replaced by "N rezultate din toate lunile"); every word must match the vendor, note, category,
+  subcategory, account or the amount ("45", "45,50", "45.5"), ignoring case and diacritics.
+- **Filtrează** opens Filtre: type (Toate / Cheltuieli / Venituri / Transferuri), account (a
+  transfer matches either side) and category (a main category includes its subcategories).
+  Filters apply to the shown month (or to the search). Active filters show as chips under the
+  header (tap to remove) and as a count on the filter button.
+- The summary pills show the totals of what is listed. Filtering happens in memory on the
+  month's (or all) rows: fine for a personal app's volume.

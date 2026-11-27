@@ -1,8 +1,16 @@
-import { and, asc, eq, isNull, lte } from 'drizzle-orm';
+import { and, eq, gt, isNull, lte } from 'drizzle-orm';
 
-import { accounts, categories, recurringRules, type RecurringRuleRow } from '@/db/schema';
+import { accounts, categories, recurringRules, transactions, type RecurringRuleRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
-import { combine, datePart, timePart, type LocalDate, type LocalDateTime } from '@/domain/dates';
+import {
+  addDays,
+  combine,
+  datePart,
+  nowLocal,
+  timePart,
+  type LocalDate,
+  type LocalDateTime,
+} from '@/domain/dates';
 import type { Bani } from '@/domain/money';
 import {
   dueOccurrences,
@@ -44,16 +52,21 @@ function schedule(rule: RecurringRuleRow): RuleSchedule {
   };
 }
 
+/** Installments are all written at once (future months included) so they can be planned for. */
+const isInstallments = (rule: RecurringRuleRow) => rule.installmentsTotal !== null;
+
 function createOccurrences(db: AppDb, rule: RecurringRuleRow, today: LocalDate): number {
   const template = parseTemplate(rule.templateJson);
   if (!template) return 0;
-  const { dates, nextRunAt } = dueOccurrences(schedule(rule), today);
+  const horizon = isInstallments(rule) ? '9999-12-31' : today;
+  const { dates, nextRunAt } = dueOccurrences(schedule(rule), horizon);
   const { time, ...input } = template;
   for (const date of dates) {
     insertTransaction(db, { ...input, occurredAt: combine(date, time), recurringRuleId: rule.id });
   }
   db.update(recurringRules)
-    .set({ nextRunAt, active: nextRunAt !== null, updatedAt: nowUtc() })
+    // An installment plan stays listed (active) after all its rows exist; nothing is left to run.
+    .set({ nextRunAt, active: isInstallments(rule) || nextRunAt !== null, updatedAt: nowUtc() })
     .where(eq(recurringRules.id, rule.id))
     .run();
   return dates.length;
@@ -61,8 +74,9 @@ function createOccurrences(db: AppDb, rule: RecurringRuleRow, today: LocalDate):
 
 /**
  * Saves the first transaction and a rule that repeats it. `installments` counts the first one
- * ("în 6 rate" = this one + 5 more). Occurrences already due (a backdated start) are created
- * at once. Returns the first transaction's id.
+ * ("în 6 rate" = this one + 5 more) and creates every installment right away, future months
+ * included. Without installments, occurrences already due (a backdated start) are created at
+ * once and the rest on their day. Returns the first transaction's id.
  */
 export function createRecurring(
   db: AppDb,
@@ -116,12 +130,37 @@ export function runDueRecurring(db: AppDb, today: LocalDate): number {
   return created;
 }
 
-/** "Oprește repetarea": keeps the transactions already created, stops new ones. */
-export function stopRecurring(db: AppDb, id: string): void {
-  db.update(recurringRules)
-    .set({ active: false, nextRunAt: null, updatedAt: nowUtc() })
-    .where(eq(recurringRules.id, id))
-    .run();
+/**
+ * "Oprește repetarea": keeps the transactions up to today, stops new ones. For installments
+ * (already written ahead), the future ones are removed.
+ */
+export function stopRecurring(db: AppDb, id: string, today: LocalDate = datePart(nowLocal())): void {
+  db.transaction((tx) => {
+    tx.update(recurringRules)
+      .set({ active: false, nextRunAt: null, updatedAt: nowUtc() })
+      .where(eq(recurringRules.id, id))
+      .run();
+    tx.update(transactions)
+      .set({ deletedAt: nowUtc() })
+      .where(
+        and(
+          eq(transactions.recurringRuleId, id),
+          isNull(transactions.deletedAt),
+          gt(transactions.occurredAt, `${today}T23:59`),
+        ),
+      )
+      .run();
+  });
+}
+
+/** 1-based number of an installment from its date ("Rata 2 din 3"), or null. */
+export function installmentNumber(
+  rule: RecurringRuleRow,
+  date: LocalDate,
+): { n: number; total: number } | null {
+  if (rule.installmentsTotal === null) return null;
+  const n = occurrenceIndex(schedule(rule), date) + 1;
+  return n <= rule.installmentsTotal ? { n, total: rule.installmentsTotal } : null;
 }
 
 export function getRecurringRule(db: AppDb, id: string): RecurringRuleRow | undefined {
@@ -151,7 +190,6 @@ export function listRecurring(db: AppDb, today: LocalDate, until: LocalDate): Re
     .select()
     .from(recurringRules)
     .where(and(eq(recurringRules.active, true), isNull(recurringRules.deletedAt)))
-    .orderBy(asc(recurringRules.nextRunAt))
     .all();
   const accountById = new Map(
     db
@@ -168,39 +206,50 @@ export function listRecurring(db: AppDb, today: LocalDate, until: LocalDate): Re
       .map((c) => [c.id, c]),
   );
 
-  return rules.flatMap((rule) => {
-    const template = parseTemplate(rule.templateJson);
-    if (!template || !rule.nextRunAt) return [];
-    const category = template.categoryId ? categoryById.get(template.categoryId) : undefined;
-    const parent = category?.parentId ? categoryById.get(category.parentId) : undefined;
-    const top = parent ?? category;
-    const account = accountById.get(template.accountId);
-    const toAccount = template.toAccountId ? accountById.get(template.toAccountId) : undefined;
-    const title =
-      template.type === 'transfer'
-        ? `${account?.name ?? ''} → ${toAccount?.name ?? ''}`
-        : (template.vendorName ?? template.note ?? category?.name ?? '');
-    return [
-      {
-        id: rule.id,
-        type: template.type,
-        amount: template.amount,
-        frequency: rule.frequency,
-        title,
-        emoji: template.type === 'transfer' ? '⇄' : (top?.emoji ?? '📦'),
-        color: top?.color ?? '#2E90FA',
-        tint: top?.tint ?? '#E4EFFF',
-        accountName: account?.name ?? '',
-        nextRunAt: rule.nextRunAt,
-        installment:
-          rule.installmentsTotal !== null
-            ? { next: occurrenceIndex(schedule(rule), rule.nextRunAt) + 1, total: rule.installmentsTotal }
-            : null,
-        monthly: monthlyEquivalent(template.amount, rule.frequency),
-        upcoming: upcomingOccurrences(schedule(rule), until).map((d) => combine(d, template.time)),
-      },
-    ];
-  });
+  return rules
+    .flatMap((rule) => {
+      const template = parseTemplate(rule.templateJson);
+      if (!template) return [];
+      // Installments are already written: the next one is the first dated after today.
+      let sched = schedule(rule);
+      if (isInstallments(rule) && rule.nextRunAt === null) {
+        const index = occurrenceIndex(sched, addDays(today, 1));
+        if (index >= (rule.installmentsTotal ?? 0)) return [];
+        sched = { ...sched, nextRunAt: occurrence(rule.startDate, rule.frequency, index) };
+      }
+      const nextRunAt = sched.nextRunAt;
+      if (!nextRunAt) return [];
+      const category = template.categoryId ? categoryById.get(template.categoryId) : undefined;
+      const parent = category?.parentId ? categoryById.get(category.parentId) : undefined;
+      const top = parent ?? category;
+      const account = accountById.get(template.accountId);
+      const toAccount = template.toAccountId ? accountById.get(template.toAccountId) : undefined;
+      const title =
+        template.type === 'transfer'
+          ? `${account?.name ?? ''} → ${toAccount?.name ?? ''}`
+          : (template.vendorName ?? template.note ?? category?.name ?? '');
+      return [
+        {
+          id: rule.id,
+          type: template.type,
+          amount: template.amount,
+          frequency: rule.frequency,
+          title,
+          emoji: template.type === 'transfer' ? '⇄' : (top?.emoji ?? '📦'),
+          color: top?.color ?? '#2E90FA',
+          tint: top?.tint ?? '#E4EFFF',
+          accountName: account?.name ?? '',
+          nextRunAt,
+          installment:
+            rule.installmentsTotal !== null
+              ? { next: occurrenceIndex(sched, nextRunAt) + 1, total: rule.installmentsTotal }
+              : null,
+          monthly: monthlyEquivalent(template.amount, rule.frequency),
+          upcoming: upcomingOccurrences(sched, until).map((d) => combine(d, template.time)),
+        },
+      ];
+    })
+    .sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt));
 }
 
 /** Expense rules' average cost per month ("Plăți recurente: 1.874 lei / lună"). */

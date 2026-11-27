@@ -12,7 +12,13 @@ import {
   runDueRecurring,
   stopRecurring,
 } from '@/repositories/recurring';
-import { getTransaction, listForExport, updateTransaction } from '@/repositories/transactions';
+import {
+  getTransaction,
+  listForExport,
+  listTransactions,
+  rowTitle,
+  updateTransaction,
+} from '@/repositories/transactions';
 
 import { createTestDb } from '../helpers/db';
 
@@ -117,5 +123,36 @@ describe('recurring transactions', () => {
       '2026-11-27',
     );
     expect(monthlyRecurringTotal(listRecurring(db, '2026-11-27', '2026-12-27'))).toBe(4900 + 1000);
+  });
+
+  it('installments are written ahead for every month and numbered', () => {
+    createRecurring(
+      db,
+      {
+        type: 'expense',
+        amount: 100,
+        accountId: ing,
+        categoryId: subs,
+        vendorName: 'BCR',
+        occurredAt: '2026-12-01T10:00',
+      },
+      'monthly',
+      3,
+      '2026-11-27',
+    );
+    expect(dates()).toEqual(['2026-12-01T10:00', '2027-01-01T10:00', '2027-02-01T10:00']);
+    expect(runDueRecurring(db, '2027-06-01')).toBe(0);
+    const view = { kind: 'overview' as const, perspectiveAccountId: ing };
+    const titles = listTransactions(db, { range: { start: '2026-12-01', end: '2027-03-01' }, view }).map(
+      rowTitle,
+    );
+    expect(titles.sort()).toEqual(['BCR (1/3)', 'BCR (2/3)', 'BCR (3/3)']);
+  });
+
+  it('stopping an installment plan removes the future installments', () => {
+    netflix('2026-11-03T20:00', 4);
+    const [item] = listRecurring(db, '2026-11-27', '2026-12-27');
+    stopRecurring(db, item!.id, '2026-12-10');
+    expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00']);
   });
 });

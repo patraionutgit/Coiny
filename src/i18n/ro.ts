@@ -349,7 +349,7 @@ export const ro = {
   'repeat.nextOn': 'Următoarea: {date}',
   'repeat.stopped': 'Repetarea e oprită.',
   'repeat.stop': 'Oprește repetarea',
-  'repeat.stopHint': 'Tranzacțiile deja adăugate rămân. Nu se mai adaugă altele.',
+  'repeat.stopHint': 'Tranzacțiile de până azi rămân. Nu se mai adaugă altele, iar ratele viitoare se șterg.',
   'repeat.installmentOf': 'rata {next} din {total}',
   'repeat.saved': 'Se repetă {frequency}',
   'add.vendor': 'Vânzător (opțional)',

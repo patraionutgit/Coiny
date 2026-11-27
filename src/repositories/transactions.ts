@@ -1,11 +1,19 @@
 import { and, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
 
-import { accounts, categories, transactions, vendors, type TransactionRow } from '@/db/schema';
+import {
+  accounts,
+  categories,
+  recurringRules,
+  transactions,
+  vendors,
+  type TransactionRow,
+} from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { copyFields } from '@/domain/copy';
 import { addDays, datePart, type LocalDate, type LocalDateTime } from '@/domain/dates';
 import type { Bani } from '@/domain/money';
 import type { DateRange } from '@/domain/periods';
+import { occurrenceIndex } from '@/domain/recurrence';
 import { effectOf, type Effect, type TransactionType, type View } from '@/domain/transfers';
 import { newId, nowUtc } from '@/utils/id';
 
@@ -147,6 +155,8 @@ export type TransactionListItem = {
   parentCategoryId: string | null;
   parentCategoryName: string | null;
   vendorName: string | null;
+  /** Installment plans: this row's number and the total ("1/3"). */
+  installment: { n: number; total: number } | null;
   effect: Effect;
 };
 
@@ -178,6 +188,22 @@ export function listTransactions(db: AppDb, { range, view, categoryId }: ListFil
     )
     .orderBy(desc(transactions.occurredAt), desc(transactions.createdAt))
     .all();
+
+  // Installment plans, to number their rows ("1/3").
+  const plans = new Map(
+    db
+      .select()
+      .from(recurringRules)
+      .all()
+      .filter((r) => r.installmentsTotal !== null)
+      .map((r) => [r.id, r]),
+  );
+  const installmentOf = (ruleId: string, date: LocalDate) => {
+    const plan = plans.get(ruleId);
+    if (!plan || plan.installmentsTotal === null) return null;
+    const n = occurrenceIndex({ startDate: plan.startDate, frequency: plan.frequency }, date) + 1;
+    return n <= plan.installmentsTotal ? { n, total: plan.installmentsTotal } : null;
+  };
 
   // Accounts and categories are small tables: look names up in memory.
   const accountById = new Map(
@@ -222,6 +248,7 @@ export function listTransactions(db: AppDb, { range, view, categoryId }: ListFil
         parentCategoryId: parent?.id ?? null,
         parentCategoryName: parent?.name ?? null,
         vendorName,
+        installment: t.recurringRuleId ? installmentOf(t.recurringRuleId, datePart(t.occurredAt)) : null,
         effect: effectOf(t, view),
       };
     })
@@ -243,10 +270,16 @@ export function groupByDay(items: readonly TransactionListItem[]): DayGroup[] {
   return groups;
 }
 
-/** Row title: vendor, else note, else category (subcategory shown as "Parent › Sub"). */
+/**
+ * Row title: vendor, else note, else category (subcategory shown as "Parent › Sub"); for an
+ * installment, its number: "BCR (1/3)".
+ */
 export function rowTitle(item: TransactionListItem): string {
-  if (item.type === 'transfer') return `${item.accountName} → ${item.toAccountName ?? ''}`;
-  return item.vendorName ?? item.note ?? item.categoryName ?? '';
+  const base =
+    item.type === 'transfer'
+      ? `${item.accountName} → ${item.toAccountName ?? ''}`
+      : (item.vendorName ?? item.note ?? item.categoryName ?? '');
+  return item.installment ? `${base} (${item.installment.n}/${item.installment.total})` : base;
 }
 
 /** One transaction as a list item (for summaries such as the copy sheet). */

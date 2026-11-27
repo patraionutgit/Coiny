@@ -332,3 +332,12 @@ Newest at the bottom of each section.
   the day ("Azi", "Ieri", "24 nov", "24 dec 2025" for another year); the date sheet ("Data") has
   no hour/minute steppers. The time is still stored (new transactions keep the current time) so
   same-day rows stay in the order they were added, and the CSV export keeps its `ora` column.
+
+## Installments written ahead and numbered (2026-11-27)
+
+- A repeat with a number of installments ("3 rate") **creates every installment right away**,
+  future months included, so Tranzacții shows the fixed costs ahead (Acasă and balances still
+  ignore anything after today). Repeats without a limit are still created on their day.
+  Installment plans made before this change are completed on the next app start.
+- Rows of an installment plan show their number after the title: **"BCR (1/3)"**.
+- Stopping an installment plan keeps the rows up to today and deletes the future ones.

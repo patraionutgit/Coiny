@@ -9,10 +9,17 @@ import { IconButton } from './IconButton';
 import { Text } from './Text';
 import { spacing } from './tokens';
 
-type Props = { month: MonthKey; onShift: (delta: number) => void; compact?: boolean };
+type Props = {
+  month: MonthKey;
+  onShift: (delta: number) => void;
+  compact?: boolean;
+  /** Year mode (Lunar view): shows "2026" and the arrows move by a year. */
+  yearOnly?: boolean;
+};
 
 /** ‹ Noiembrie 2026 › */
-export function MonthSwitcher({ month, onShift, compact }: Props) {
+export function MonthSwitcher({ month, onShift, compact, yearOnly }: Props) {
+  const step = yearOnly ? 12 : 1;
   return (
     <View
       style={{
@@ -22,11 +29,21 @@ export function MonthSwitcher({ month, onShift, compact }: Props) {
         gap: compact ? spacing.sm : 0,
         marginBottom: compact ? 0 : spacing.md,
       }}>
-      <IconButton icon={ChevronLeft} variant="plain" label={t('month.prev')} onPress={() => onShift(-1)} />
+      <IconButton
+        icon={ChevronLeft}
+        variant="plain"
+        label={yearOnly ? t('month.prevYear') : t('month.prev')}
+        onPress={() => onShift(-step)}
+      />
       <Text variant="bodyStrong" accessibilityLiveRegion="polite" accessibilityRole="header">
-        {formatMonthTitle(month.year, month.month)}
+        {yearOnly ? String(month.year) : formatMonthTitle(month.year, month.month)}
       </Text>
-      <IconButton icon={ChevronRight} variant="plain" label={t('month.next')} onPress={() => onShift(1)} />
+      <IconButton
+        icon={ChevronRight}
+        variant="plain"
+        label={yearOnly ? t('month.nextYear') : t('month.next')}
+        onPress={() => onShift(step)}
+      />
     </View>
   );
 }

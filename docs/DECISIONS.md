@@ -185,3 +185,16 @@ Newest at the bottom of each section.
   header (tap to remove) and as a count on the filter button.
 - The summary pills show the totals of what is listed. Filtering happens in memory on the
   month's (or all) rows: fine for a personal app's volume.
+
+## Calendar and Lunar views (2026-11-27)
+
+- **Calendar**: grid of the budget month (respects "Prima zi a lunii" and "Prima zi a
+  săptămânii"). Each day shows its spending (−64) and income (+35k); the cell is tinted red by
+  spending relative to the month's biggest day; today has an accent ring. Tapping a day opens its
+  transactions with the day total; tapping one edits it. Transfers are not counted in the cells
+  (money moving between own accounts), matching Statistici.
+- **Lunar**: the year of the shown month, one row per month with Sold and +Venituri / −Cheltuieli
+  and the count; tap a month to open it as a list. The arrows move by a year and the summary
+  pills show the year's totals. Month totals use the transactions-list rules (Sold includes
+  transfers out of the current account when that setting is on).
+- Search and filters also apply to both views.

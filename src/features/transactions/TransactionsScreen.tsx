@@ -6,9 +6,9 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
-import { formatDayHeader, type LocalDate } from '@/domain/dates';
+import { datePart, formatDayHeader, nowLocal, type LocalDate } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
-import { monthRange } from '@/domain/periods';
+import { monthOf, monthRange, type MonthKey } from '@/domain/periods';
 import { activeFilterCount, isFiltering, matchesFilter, NO_FILTER, type TxnFilter } from '@/domain/search';
 import { summarize, type View as TxnView } from '@/domain/transfers';
 import { usePeriod } from '@/features/period/store';
@@ -34,7 +34,9 @@ import { useTheme } from '@/ui/theme';
 import { Chip } from '@/ui/Chip';
 import { fontFamily, radius, sizes, spacing } from '@/ui/tokens';
 
+import { CalendarView } from './CalendarView';
 import { FilterSheet } from './FilterSheet';
+import { MonthlyView, type MonthRow } from './MonthlyView';
 import { useHighlight } from './highlight';
 import { SummaryPills } from './SummaryPills';
 import { closeOpenRow, SwipeRow } from './SwipeRow';
@@ -59,7 +61,7 @@ export function TransactionsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { month, shift } = usePeriod();
+  const { month, shift, setMonth } = usePeriod();
   const highlightId = useHighlight((s) => s.id);
   const setHighlight = useHighlight((s) => s.set);
   const listRef = useRef<FlashListRef<ListEntry>>(null);
@@ -75,13 +77,35 @@ export function TransactionsScreen() {
     const settings = getSettings(d);
     const primary = getPrimaryAccount(d);
     const view: TxnView = { kind: 'overview', perspectiveAccountId: primary?.id ?? '' };
+    const startDay = settings.monthStartDay;
+    // Lunar shows the whole year of the shown month; a search looks through every month.
     const range = allMonths
       ? { start: '0000-01-01', end: '9999-12-31' }
-      : monthRange(month, settings.monthStartDay);
+      : segment === 'monthly'
+        ? {
+            start: monthRange({ year: month.year, month: 1 }, startDay).start,
+            end: monthRange({ year: month.year + 1, month: 1 }, startDay).start,
+          }
+        : monthRange(month, startDay);
     const all = listTransactions(d, { range, view });
     const items = filtering ? all.filter((item) => matchesFilter(item, filter)) : all;
     const categories = [...listCategoryTree(d, 'expense'), ...listCategoryTree(d, 'income')];
+    const monthRows: MonthRow[] = Array.from({ length: 12 }, (_, i) => {
+      const key: MonthKey = { year: month.year, month: i + 1 };
+      const inMonth = items.filter((item) => {
+        const m = monthOf(datePart(item.occurredAt), startDay);
+        return m.year === key.year && m.month === key.month;
+      });
+      return {
+        month: key,
+        summary: summarize(inMonth, view, settings.includeTransfersInSold),
+        count: inMonth.length,
+      };
+    });
     return {
+      range,
+      weekStart: settings.weekStart,
+      monthRows: segment === 'monthly' ? monthRows : [],
       showHint: settings.showSwipeHint,
       summary: filtering
         ? summarize(items, view, settings.includeTransfersInSold)
@@ -225,6 +249,7 @@ export function TransactionsScreen() {
       ) : (
         <MonthSwitcher
           month={month}
+          yearOnly={segment === 'monthly'}
           onShift={(delta) => {
             closeOpenRow();
             shift(delta);
@@ -246,15 +271,14 @@ export function TransactionsScreen() {
       <SegmentedControl
         value={segment}
         onChange={setSegment}
-        onDisabledPress={() => toast({ message: t('common.comingSoon') })}
         segments={[
           { value: 'list', label: t('transactions.list') },
-          { value: 'calendar', label: t('transactions.calendar'), disabled: true },
-          { value: 'monthly', label: t('transactions.monthly'), disabled: true },
+          { value: 'calendar', label: t('transactions.calendar') },
+          { value: 'monthly', label: t('transactions.monthly') },
         ]}
       />
       <SummaryPills summary={data.summary} />
-      {data.showHint && entries.length > 0 && !filtering ? (
+      {data.showHint && entries.length > 0 && !filtering && segment === 'list' ? (
         <Text variant="caption" color="textMuted">
           {t('transactions.hint')}
         </Text>
@@ -266,13 +290,32 @@ export function TransactionsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + spacing.lg }}>
       <FlashList
         ref={listRef}
-        data={entries}
+        data={segment === 'list' || allMonths ? entries : []}
         keyExtractor={(e) => e.key}
         getItemType={(e) => e.kind}
         onScrollBeginDrag={closeOpenRow}
         ListHeaderComponent={header}
+        ListFooterComponent={
+          allMonths ? null : segment === 'calendar' ? (
+            <CalendarView
+              items={data.items}
+              range={data.range}
+              weekStart={data.weekStart}
+              today={datePart(nowLocal())}
+            />
+          ) : segment === 'monthly' ? (
+            <MonthlyView
+              rows={data.monthRows}
+              current={month}
+              onOpen={(m) => {
+                setMonth(m);
+                setSegment('list');
+              }}
+            />
+          ) : null
+        }
         ListEmptyComponent={
-          filtering ? (
+          segment !== 'list' && !allMonths ? null : filtering ? (
             <EmptyState emoji="🔍" text={t('transactions.nothingFound')} />
           ) : (
             <EmptyState

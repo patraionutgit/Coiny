@@ -365,3 +365,6 @@ Newest at the bottom of each section.
   still scrolls normally; the arrows next to the month stay.
 - Tapping the **Acasă** or **Tranzacții** tab (also when already on it) returns to the current month (the month is shared by Acasă,
   Tranzacții and Statistici).
+- Changing the month on Tranzacții animates like turning a page: during a swipe the page follows
+  the finger; the new month slides in from the side it comes from (also with the arrows and the
+  month picker). A short swipe springs back.

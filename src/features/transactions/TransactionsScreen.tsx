@@ -2,8 +2,9 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/DatabaseProvider';
@@ -138,13 +139,37 @@ export function TransactionsScreen() {
 
   // Swipe left / right across the screen for the next / previous month (the arrows still work).
   // Only clearly horizontal swipes count, so scrolling the list is not affected.
+  // Page-turn animation: the page follows the finger, and a new month slides in from the side
+  // it comes from (swipe or arrows).
+  const { width } = useWindowDimensions();
+  const pageX = useSharedValue(0);
+  const pageStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: pageX.value }],
+    opacity: 1 - Math.min(0.35, Math.abs(pageX.value) / (width * 2)),
+  }));
+  const monthIndex = month.year * 12 + month.month;
+  const previousIndex = useRef(monthIndex);
+  useEffect(() => {
+    const delta = monthIndex - previousIndex.current;
+    previousIndex.current = monthIndex;
+    if (delta === 0) return;
+    pageX.set(delta > 0 ? width * 0.6 : -width * 0.6);
+    pageX.set(withTiming(0, { duration: 220 }));
+  }, [monthIndex, pageX, width]);
+
   const swipeMonth = usePanGesture({
     runOnJS: true,
     enabled: !allMonths,
     activeOffsetX: [-30, 30],
     failOffsetY: [-20, 20],
+    onUpdate: (e) => {
+      pageX.set(e.translationX * 0.6);
+    },
     onDeactivate: (e) => {
-      if (Math.abs(e.translationX) < 70) return;
+      if (Math.abs(e.translationX) < 70) {
+        pageX.set(withTiming(0, { duration: 160 }));
+        return;
+      }
       const step = segment === 'monthly' ? 12 : 1;
       shift(e.translationX < 0 ? step : -step);
     },
@@ -275,79 +300,81 @@ export function TransactionsScreen() {
   return (
     <GestureDetector gesture={swipeMonth}>
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + spacing.lg }}>
-        <FlashList
-          ref={listRef}
-          data={segment === 'list' || allMonths ? entries : []}
-          keyExtractor={(e) => e.key}
-          getItemType={(e) => e.kind}
-          ListHeaderComponent={header}
-          ListFooterComponent={
-            allMonths ? null : segment === 'calendar' ? (
-              <CalendarView
-                items={data.items}
-                range={data.range}
-                weekStart={data.weekStart}
-                today={datePart(nowLocal())}
-              />
-            ) : segment === 'monthly' ? (
-              <MonthlyView
-                rows={data.monthRows}
-                current={month}
-                onOpen={(m) => {
-                  setMonth(m);
-                  setSegment('list');
-                }}
-              />
-            ) : null
-          }
-          ListEmptyComponent={
-            segment !== 'list' && !allMonths ? null : filtering ? (
-              <EmptyState emoji="🔍" text={t('transactions.nothingFound')} />
-            ) : (
-              <EmptyState
-                emoji="🧾"
-                text={t('transactions.empty')}
-                ctaLabel={t('transactions.emptyCta')}
-                onCta={() => router.push('/transaction/new')}
-              />
-            )
-          }
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingHorizontal: spacing.screenX,
-            paddingBottom: sizes.tabBarHeight + insets.bottom + spacing.xxxl,
-          }}
-          renderItem={({ item: entry }) =>
-            entry.kind === 'header' ? (
-              <View
-                accessibilityRole="header"
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  paddingTop: spacing.lg,
-                  paddingBottom: spacing.sm,
-                  paddingHorizontal: 2,
-                }}>
-                <Text variant="captionMedium" weight="600" color="textSubtle">
-                  {formatDayHeader(entry.date)}
-                </Text>
-                <Text variant="captionMedium" weight="600" tabular color="textSubtle">
-                  {formatMoney(entry.total, { sign: 'auto' })}
-                </Text>
-              </View>
-            ) : (
-              <TransactionRow
-                item={entry.item}
-                first={entry.first}
-                last={entry.last}
-                highlighted={entry.item.id === highlightId}
-                onCopy={(item) => router.push({ pathname: '/transaction/copy', params: { id: item.id } })}
-                onDelete={remove}
-                onEdit={(item) => router.push({ pathname: '/transaction/[id]', params: { id: item.id } })}
-              />
-            )
-          }
-        />
+        <Animated.View style={[{ flex: 1 }, pageStyle]}>
+          <FlashList
+            ref={listRef}
+            data={segment === 'list' || allMonths ? entries : []}
+            keyExtractor={(e) => e.key}
+            getItemType={(e) => e.kind}
+            ListHeaderComponent={header}
+            ListFooterComponent={
+              allMonths ? null : segment === 'calendar' ? (
+                <CalendarView
+                  items={data.items}
+                  range={data.range}
+                  weekStart={data.weekStart}
+                  today={datePart(nowLocal())}
+                />
+              ) : segment === 'monthly' ? (
+                <MonthlyView
+                  rows={data.monthRows}
+                  current={month}
+                  onOpen={(m) => {
+                    setMonth(m);
+                    setSegment('list');
+                  }}
+                />
+              ) : null
+            }
+            ListEmptyComponent={
+              segment !== 'list' && !allMonths ? null : filtering ? (
+                <EmptyState emoji="🔍" text={t('transactions.nothingFound')} />
+              ) : (
+                <EmptyState
+                  emoji="🧾"
+                  text={t('transactions.empty')}
+                  ctaLabel={t('transactions.emptyCta')}
+                  onCta={() => router.push('/transaction/new')}
+                />
+              )
+            }
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: spacing.screenX,
+              paddingBottom: sizes.tabBarHeight + insets.bottom + spacing.xxxl,
+            }}
+            renderItem={({ item: entry }) =>
+              entry.kind === 'header' ? (
+                <View
+                  accessibilityRole="header"
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    paddingTop: spacing.lg,
+                    paddingBottom: spacing.sm,
+                    paddingHorizontal: 2,
+                  }}>
+                  <Text variant="captionMedium" weight="600" color="textSubtle">
+                    {formatDayHeader(entry.date)}
+                  </Text>
+                  <Text variant="captionMedium" weight="600" tabular color="textSubtle">
+                    {formatMoney(entry.total, { sign: 'auto' })}
+                  </Text>
+                </View>
+              ) : (
+                <TransactionRow
+                  item={entry.item}
+                  first={entry.first}
+                  last={entry.last}
+                  highlighted={entry.item.id === highlightId}
+                  onCopy={(item) => router.push({ pathname: '/transaction/copy', params: { id: item.id } })}
+                  onDelete={remove}
+                  onEdit={(item) => router.push({ pathname: '/transaction/[id]', params: { id: item.id } })}
+                />
+              )
+            }
+          />
+        </Animated.View>
         <FilterSheet
           visible={filtersOpen}
           filter={filter}

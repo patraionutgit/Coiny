@@ -19,6 +19,10 @@ export type Settings = {
   onboardingDone: boolean;
   /** Saved transactions to add in one tap (newest first). */
   favorites: Favorite[];
+  /** Ask for the phone's biometrics / screen lock when opening the app. */
+  appLock: boolean;
+  /** Daily reminder time ("21:00"); null = off. */
+  reminderTime: string | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   profileName: '',
   onboardingDone: false,
   favorites: [],
+  appLock: false,
+  reminderTime: null,
 };
 
 type Key = keyof Settings;

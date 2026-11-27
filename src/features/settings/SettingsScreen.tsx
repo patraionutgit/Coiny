@@ -6,6 +6,9 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { pickBackup, restoreBackup, shareBackup, shareCsv } from '@/features/data/backup';
+import { canUseAppLock, unlockWithDevice } from '@/features/lock/AppLock';
+import { allowNotifications } from '@/features/reminders/reminders';
+import { parseTime, formatTime } from '@/domain/time';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getSettings, setSetting } from '@/repositories/settings';
@@ -76,7 +79,15 @@ function Row({
 export function SettingsScreen() {
   const toast = useToast();
   const settings = useDbQuery((d) => getSettings(d));
-  const [prompt, setPrompt] = useState<'name' | 'monthStart' | null>(null);
+  const [prompt, setPrompt] = useState<'name' | 'monthStart' | 'reminder' | null>(null);
+  const setReminder = async (time: string | null) => {
+    if (time && !(await allowNotifications())) {
+      Alert.alert(t('settings.reminder'), t('settings.reminderDenied'));
+      return;
+    }
+    // The root layout (re)schedules the notification whenever this setting changes.
+    setSetting(db, 'reminderTime', time);
+  };
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -184,6 +195,40 @@ export function SettingsScreen() {
             />
           </View>
         </Section>
+        <Section title={t('settings.security')}>
+          <SwitchRow
+            label={t('settings.appLock')}
+            hint={t('settings.appLockHint')}
+            value={settings.appLock}
+            onChange={async (on) => {
+              if (!on) {
+                setSetting(db, 'appLock', false);
+                return;
+              }
+              if (!(await canUseAppLock())) {
+                Alert.alert(t('settings.appLock'), t('settings.appLockUnavailable'));
+                return;
+              }
+              // Confirm it works before turning it on, so nobody locks themselves out.
+              if (await unlockWithDevice()) setSetting(db, 'appLock', true);
+            }}
+          />
+        </Section>
+        <Section title={t('settings.notifications')}>
+          <SwitchRow
+            label={t('settings.reminder')}
+            hint={t('settings.reminderHint')}
+            value={settings.reminderTime !== null}
+            onChange={(on) => setReminder(on ? '21:00' : null)}
+          />
+          {settings.reminderTime ? (
+            <Row
+              label={t('settings.reminderTime')}
+              value={settings.reminderTime}
+              onPress={() => setPrompt('reminder')}
+            />
+          ) : null}
+        </Section>
         <Section title={t('settings.organize')}>
           <Row label={t('settings.categories')} onPress={() => router.push('/categories')} />
           <Row label={t('settings.budgets')} onPress={() => router.push('/budgets')} />
@@ -212,11 +257,27 @@ export function SettingsScreen() {
         <PromptSheet
           visible
           numeric={prompt === 'monthStart'}
-          title={prompt === 'name' ? t('settings.name') : t('settings.monthStartPrompt')}
-          initial={prompt === 'name' ? settings.profileName : String(settings.monthStartDay)}
+          title={
+            prompt === 'name'
+              ? t('settings.name')
+              : prompt === 'reminder'
+                ? t('settings.reminderPrompt')
+                : t('settings.monthStartPrompt')
+          }
+          initial={
+            prompt === 'name'
+              ? settings.profileName
+              : prompt === 'reminder'
+                ? (settings.reminderTime ?? '21:00')
+                : String(settings.monthStartDay)
+          }
           onSubmit={(text) => {
             if (prompt === 'name') setSetting(db, 'profileName', text.trim());
-            else {
+            else if (prompt === 'reminder') {
+              const time = parseTime(text);
+              if (time) setReminder(formatTime(time));
+              else Alert.alert(t('settings.reminder'), t('settings.reminderInvalid'));
+            } else {
               const day = Math.round(Number(text));
               if (day >= 1 && day <= 28) {
                 setSetting(db, 'monthStartDay', day);

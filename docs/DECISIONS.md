@@ -204,6 +204,20 @@ Newest at the bottom of each section.
 - On an existing transaction, **Adaugă la favorite** (★) saves what the form shows (type, amount,
   account, category, vendor, note; transfers too). New transactions show the favourites as chips
   at the top; one tap fills the form with today's date. Long-press a chip to remove it.
-- Stored in settings as JSON (max 12, newest first): part of backups, no schema change. A
-  favourite whose account or category was later archived still fills the form; saving then
-  asks for a valid choice as usual.
+- Stored in settings as JSON (max 12, newest first): part of backups, no schema change.
+
+## App lock and daily reminder (2026-11-27)
+
+- **Setări → Securitate → Blocare aplicație** uses the phone's own lock (fingerprint, face or
+  the phone PIN/pattern via `expo-local-authentication`), not a separate Coiny PIN: nothing to
+  forget or store. It can be turned on only if the phone has a screen lock, and only after one
+  successful unlock. The app opens locked and locks again after 30 s in the background; the lock
+  is drawn over the app, so the open screen is kept. Adds `USE_BIOMETRIC` (and the legacy
+  `USE_FINGERPRINT`) on Android.
+- **Setări → Notificări → Memento zilnic** schedules one local notification a day (default
+  21:00, editable) with `expo-notifications`. Asks for the notification permission on Android
+  13+. Scheduling is done in one place (root layout, serialized) whenever the setting changes,
+  and on every start, so a restored backup re-arms it. Adds `POST_NOTIFICATIONS`,
+  `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` (merged from the library). Nothing is sent over the
+  network.
+- Both settings live in the settings table (`appLock`, `reminderTime`).

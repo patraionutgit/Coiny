@@ -37,7 +37,14 @@
         }
       ],
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Coiny folosește Face ID ca să deblocheze aplicația."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

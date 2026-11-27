@@ -15,6 +15,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SystemUI from 'expo-system-ui';
 
 import { DatabaseProvider, useDbQuery } from '@/db/DatabaseProvider';
+import { AppLock } from '@/features/lock/AppLock';
+import { scheduleDailyReminder } from '@/features/reminders/reminders';
 import { getSettings } from '@/repositories/settings';
 import { t } from '@/i18n';
 import { EmptyState } from '@/ui/EmptyState';
@@ -24,6 +26,11 @@ import { ToastProvider } from '@/ui/Toast';
 /** Applies the theme chosen in Setări (Sistem / Luminos / Întunecat). */
 function ThemedApp({ children }: { children: React.ReactNode }) {
   const mode = useDbQuery((d) => getSettings(d).theme);
+  const reminderTime = useDbQuery((d) => getSettings(d).reminderTime);
+  useEffect(() => {
+    // Re-arm (or cancel) the daily reminder on start and whenever the setting changes.
+    scheduleDailyReminder(reminderTime).catch((e) => console.error('Reminder failed', e));
+  }, [reminderTime]);
   return <ThemeProvider mode={mode}>{children}</ThemeProvider>;
 }
 
@@ -89,9 +96,11 @@ export default function RootLayout() {
       <ThemeProvider mode="system">
         <DatabaseProvider onError={(error) => <DatabaseError message={error.message} />}>
           <ThemedApp>
-            <ToastProvider>
-              <RootStack />
-            </ToastProvider>
+            <AppLock>
+              <ToastProvider>
+                <RootStack />
+              </ToastProvider>
+            </AppLock>
           </ThemedApp>
         </DatabaseProvider>
       </ThemeProvider>

@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
 import { categories, transactions, type CategoryKind, type CategoryRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
+import { distinctColors, tintOf } from '@/domain/colors';
 import { newId, nowUtc } from '@/utils/id';
 
 export type CategoryNode = CategoryRow & { children: CategoryRow[] };
@@ -77,4 +78,31 @@ export function removeCategory(db: AppDb, id: string): 'archived' | 'deleted' {
   }
   db.update(categories).set({ deletedAt: nowUtc() }).where(eq(categories.id, id)).run();
   return 'deleted';
+}
+
+/**
+ * Gives every main category of a kind its own colour (subcategories follow their parent).
+ * Run on start and after imports; categories keep their colour unless it clashes.
+ */
+export function ensureDistinctCategoryColors(db: AppDb, keepId?: string): number {
+  let changed = 0;
+  for (const kind of ['expense', 'income'] as const) {
+    // The category the user just coloured keeps its choice; another one using it moves.
+    const tree = listCategoryTree(db, kind);
+    const mains = [...tree.filter((c) => c.id === keepId), ...tree.filter((c) => c.id !== keepId)];
+    const next = distinctColors(mains.map((c) => c.color));
+    mains.forEach((c, i) => {
+      const color = next[i];
+      if (!color) return;
+      const tint = tintOf(color);
+      db.update(categories).set({ color, tint, updatedAt: nowUtc() }).where(eq(categories.id, c.id)).run();
+      for (const sub of c.children)
+        db.update(categories)
+          .set({ color, tint, updatedAt: nowUtc() })
+          .where(eq(categories.id, sub.id))
+          .run();
+      changed++;
+    });
+  }
+  return changed;
 }

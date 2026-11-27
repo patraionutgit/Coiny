@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { AppState } from 'react-native';
 
 import { datePart, nowLocal } from '@/domain/dates';
+import { ensureDistinctCategoryColors } from '@/repositories/categories';
 import { runDueRecurring } from '@/repositories/recurring';
 
 import { db } from './client';
@@ -23,6 +24,11 @@ function ensurePrepared(): void {
   if (process.env.EXPO_PUBLIC_SEED_DEMO === '1' && !hasTransactions(db)) seedDemo(db);
   else seedDefaults(db);
   addDueRecurring();
+  try {
+    ensureDistinctCategoryColors(db);
+  } catch (e) {
+    console.error('Category colours failed', e);
+  }
   prepared = true;
 }
 

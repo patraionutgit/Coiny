@@ -6,8 +6,10 @@ import { Pressable, View } from 'react-native';
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import type { CategoryKind, CategoryRow } from '@/db/schema';
 import { t } from '@/i18n';
+import { DISTINCT_COLORS, nearestSlot, tintOf } from '@/domain/colors';
 import {
   createCategory,
+  ensureDistinctCategoryColors,
   listCategoryTree,
   removeCategory,
   reorderCategories,
@@ -25,16 +27,10 @@ import { useToast } from '@/ui/Toast';
 import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
-const PALETTE: { tint: string; color: string }[] = [
-  { tint: '#FFF1DC', color: '#F79009' },
-  { tint: '#FCE7F6', color: '#DD2590' },
-  { tint: '#E4EFFF', color: '#2E90FA' },
-  { tint: '#EFE8FF', color: '#7A5AF8' },
-  { tint: '#E3F8EE', color: '#12B76A' },
-  { tint: '#FDECEC', color: '#F04438' },
-  { tint: '#FEF7C3', color: '#EAAA08' },
-  { tint: '#F2F4F7', color: '#98A2B3' },
-];
+const PALETTE: { tint: string; color: string }[] = DISTINCT_COLORS.map((color) => ({
+  color,
+  tint: tintOf(color),
+}));
 
 type Editing = { category?: CategoryRow; parent?: CategoryRow; kind: CategoryKind };
 
@@ -44,12 +40,16 @@ function CategorySheet({ editing, onClose }: { editing: Editing; onClose: () => 
   const { category, parent, kind } = editing;
   const [name, setName] = useState(category?.name ?? '');
   const [emoji, setEmoji] = useState(category?.emoji ?? parent?.emoji ?? '📦');
-  const [paletteIndex, setPaletteIndex] = useState(
-    Math.max(
+  const [paletteIndex, setPaletteIndex] = useState(() => {
+    const current = category?.color ?? parent?.color;
+    if (current) return nearestSlot(current);
+    // A new main category starts on a colour no other category of its kind uses.
+    const used = new Set(listCategoryTree(db, kind).map((c) => nearestSlot(c.color)));
+    return Math.max(
       0,
-      PALETTE.findIndex((p) => p.color === (category?.color ?? parent?.color)),
-    ),
-  );
+      PALETTE.findIndex((_, i) => !used.has(i)),
+    );
+  });
   const isSub = !!(parent ?? category?.parentId);
 
   const save = () => {
@@ -57,8 +57,9 @@ function CategorySheet({ editing, onClose }: { editing: Editing; onClose: () => 
     const colorsPick = PALETTE[paletteIndex] ?? PALETTE[0]!;
     if (category) {
       updateCategory(db, category.id, { name: name.trim(), emoji, ...(isSub ? {} : colorsPick) });
+      if (!isSub) ensureDistinctCategoryColors(db, category.id);
     } else {
-      createCategory(db, {
+      const id = createCategory(db, {
         kind,
         name: name.trim(),
         emoji,
@@ -66,6 +67,7 @@ function CategorySheet({ editing, onClose }: { editing: Editing; onClose: () => 
         sortOrder: 999,
         ...(parent ? { tint: parent.tint, color: parent.color } : colorsPick),
       });
+      if (!parent) ensureDistinctCategoryColors(db, id);
     }
     onClose();
   };

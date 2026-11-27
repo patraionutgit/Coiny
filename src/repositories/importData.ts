@@ -8,7 +8,7 @@ import { normalizeName } from '@/domain/vendors';
 import { nowUtc } from '@/utils/id';
 
 import { createAccount, listAccountsWithBalances, listGroups } from './accounts';
-import { createCategory } from './categories';
+import { createCategory, ensureDistinctCategoryColors } from './categories';
 import { insertTransaction } from './transactions';
 
 /** Category colours for imported categories (pastel tile + strong colour), in turn. */
@@ -303,6 +303,7 @@ export function runImport(
         result.categoriesArchived++;
       }
     }
+    ensureDistinctCategoryColors(tx);
   });
   return result;
 }

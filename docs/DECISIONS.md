@@ -298,3 +298,15 @@ Newest at the bottom of each section.
   came in minus what went out that month.
 - The account's total balance (all time, up to now) stays on Conturi and is shown small under the
   big number: "În cont acum: …".
+
+## Charts, colours, month dialog (2026-11-27)
+
+- Acasă: the "În cont acum" line under the month result was removed (total balance is on Conturi).
+- The month picker opens as a **centred dialog** (Sheet `centered`).
+- Statistici: the donut has a **leader line and label for each slice** (emoji, name, bold
+  percentage), in columns beside the ring so labels never cover it; slices under 3% are only in
+  the list below. Percentages are bold across Statistici and the category detail.
+- **No two categories look alike:** main categories of a kind get distinct colours from a
+  14-colour palette (golden-angle hues beyond that). Colours are checked on every start and after
+  an import/edit; the first category keeps its colour, a look-alike later one moves to a free
+  colour. Picking a colour in Categorii keeps it and moves the other category instead.

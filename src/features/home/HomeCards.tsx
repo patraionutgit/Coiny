@@ -121,9 +121,6 @@ export function HeroCard({
             style={{ fontSize: 38 }}>
             {formatMoney(data.monthBalance)}
           </Text>
-          <Text variant="captionMedium" style={{ color: 'rgba(255,255,255,0.8)' }} numberOfLines={1}>
-            {t('home.accountTotal', { amount: formatMoney(data.balance) })}
-          </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
           {tile(data.onPrimary ? t('summary.income') : t('home.moneyIn'), data.flows.moneyIn, true)}

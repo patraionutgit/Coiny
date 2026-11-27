@@ -38,7 +38,7 @@ export function MonthPickerSheet({
   const [year, setYear] = useState(month.year);
   const rows = [0, 1, 2, 3].map((r) => [1, 2, 3].map((c) => r * 3 + c));
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('month.choose')}>
+    <Sheet visible={visible} onClose={onClose} title={t('month.choose')} centered>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton
           icon={ChevronLeft}

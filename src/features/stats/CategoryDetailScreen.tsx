@@ -132,7 +132,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
             {change !== null ? (
               <Text
                 variant="captionMedium"
-                weight="600"
+                weight="800"
                 color={change < 0 === isExpense ? 'incomeText' : 'expenseText'}>
                 {t('category.vsPrev', {
                   percent: change > 0 ? `+${change}` : `−${Math.abs(change)}`,

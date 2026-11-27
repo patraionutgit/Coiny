@@ -12,7 +12,6 @@ export const ro = {
   'home.balanceOf': 'Sold {name}',
   'home.monthBalance': 'Sold {month}',
   'home.monthBalanceOf': 'Sold {month} · {name}',
-  'home.accountTotal': 'În cont acum: {amount}',
   'home.chooseMonth': 'Alege luna',
   'home.chooseAccount': 'Alege contul',
   'home.openTransactions': 'Deschide tranzacțiile',

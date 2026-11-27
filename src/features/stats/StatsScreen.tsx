@@ -22,7 +22,8 @@ import { getSettings } from '@/repositories/settings';
 import { categoryTotals, monthlyTotals } from '@/repositories/stats';
 import { Card } from '@/ui/Card';
 import { Chip } from '@/ui/Chip';
-import { Donut, MiniBars, ProgressBar } from '@/ui/charts';
+import { MiniBars, ProgressBar } from '@/ui/charts';
+import { LabeledDonut } from '@/ui/LabeledDonut';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { MonthCalendar } from '@/ui/MonthCalendar';
@@ -130,8 +131,14 @@ export function StatsScreen() {
           <EmptyState emoji="📊" text={t('stats.empty')} />
         ) : (
           <Card style={{ gap: spacing.lg }}>
-            <View style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-              <Donut segments={totals.map((c) => ({ value: c.amount, color: c.color }))} size={190}>
+            <View style={{ alignItems: 'center' }}>
+              <LabeledDonut
+                segments={totals.map((c) => ({
+                  value: c.amount,
+                  color: c.color,
+                  label: `${c.emoji} ${c.name}`,
+                  percent: c.percent,
+                }))}>
                 <Text variant="caption" color="textMuted">
                   {kind === 'expense' ? t('summary.expenses') : t('summary.income')}
                 </Text>
@@ -139,11 +146,13 @@ export function StatsScreen() {
                   variant="sectionTitle"
                   weight="800"
                   tabular
-                  style={{ fontSize: 22 }}
+                  style={{ fontSize: 13 }}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   accessibilityLabel={spokenMoney(total)}>
                   {formatMoney(total)}
                 </Text>
-              </Donut>
+              </LabeledDonut>
             </View>
             {totals.map((c) => (
               <Pressable
@@ -176,9 +185,10 @@ export function StatsScreen() {
                     <ProgressBar value={c.percent / 100} color={c.color} height={5} style={{ flex: 1 }} />
                     <Text
                       variant="caption"
-                      color="textMuted"
+                      weight="800"
+                      color="text"
                       tabular
-                      style={{ width: 34, textAlign: 'right' }}>
+                      style={{ width: 38, textAlign: 'right' }}>
                       {c.percent}%
                     </Text>
                   </View>

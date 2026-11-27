@@ -363,5 +363,5 @@ Newest at the bottom of each section.
 - On Tranzacții, a horizontal swipe across the screen changes the month: right to left → next,
   left to right → previous (Lunar: by a year). Only clearly horizontal swipes count, so the list
   still scrolls normally; the arrows next to the month stay.
-- Tapping the **Acasă** tab always returns to the current month (the month is shared by Acasă,
+- Tapping the **Acasă** or **Tranzacții** tab (also when already on it) returns to the current month (the month is shared by Acasă,
   Tranzacții and Statistici).

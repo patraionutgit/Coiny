@@ -9,7 +9,14 @@ import {
 } from '@/domain/budgets';
 import { copyFields, copyOccurredAt } from '@/domain/copy';
 import { effectOf, netTotal, summarize, transferOutflow, type TxnLike, type View } from '@/domain/transfers';
-import { cleanVendorName, matchVendors, normalizeName, topVendors } from '@/domain/vendors';
+import {
+  affinityFrom,
+  cleanVendorName,
+  matchVendors,
+  normalizeName,
+  topVendors,
+  vendorsForCategory,
+} from '@/domain/vendors';
 
 const ING = 'ing';
 const SAV = 'savings';
@@ -176,7 +183,7 @@ describe('vendors', () => {
     { name: 'Cărturești', useCount: 2 },
     { name: 'Carrefour', useCount: 3 },
     { name: 'Profi', useCount: 1 },
-  ];
+  ].map((v) => ({ ...v, id: v.name }));
 
   it('normalizes case and diacritics', () => {
     expect(normalizeName('  Cărturești ')).toBe('carturesti');
@@ -192,5 +199,21 @@ describe('vendors', () => {
     expect(matchVendors('CARTU', vendors).map((v) => v.name)).toEqual(['Cărturești']);
     expect(matchVendors('land', vendors).map((v) => v.name)).toEqual(['Kaufland']);
     expect(matchVendors('i', vendors, 5)).toHaveLength(4);
+  });
+
+  it('the chosen category suggests its vendors, then its family', () => {
+    const affinity = affinityFrom(
+      [
+        { vendorId: 'Profi', categoryId: 'groceries', count: 2 },
+        { vendorId: 'Carrefour', categoryId: 'groceries', count: 1 },
+        { vendorId: 'Lidl', categoryId: 'eating-out', count: 9 },
+      ],
+      new Set(['groceries']),
+    );
+    expect(vendorsForCategory(vendors, affinity).map((v) => v.name)).toEqual(['Profi', 'Carrefour', 'Lidl']);
+    expect(vendorsForCategory(vendors, new Map())).toEqual([]);
+    // While typing, the category's vendors come first within prefix matches.
+    expect(matchVendors('car', vendors, 5, affinity).map((v) => v.name)).toEqual(['Carrefour', 'Cărturești']);
+    expect(matchVendors('l', vendors, 5, affinity).map((v) => v.name)).toEqual(['Lidl', 'Kaufland']);
   });
 });

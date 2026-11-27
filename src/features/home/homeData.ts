@@ -3,28 +3,49 @@ import { datePart, nowLocal } from '@/domain/dates';
 import { biggestChange } from '@/domain/insights';
 import { addMonths, daysLeft, monthRange, type MonthKey } from '@/domain/periods';
 import type { View } from '@/domain/transfers';
-import { accountBalanceOf, getPrimaryAccount } from '@/repositories/accounts';
+import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
 import { budgetStatusFor } from '@/repositories/budgets';
 import { getSettings } from '@/repositories/settings';
-import { categoryTotals, periodSummary } from '@/repositories/stats';
+import { accountPeriodFlows, categoryTotals, periodSummary } from '@/repositories/stats';
 import { listTransactions } from '@/repositories/transactions';
 
-/** Everything Acasă shows for a month, read in one go. */
-export function loadHome(db: AppDb, month: MonthKey) {
+/**
+ * Everything Acasă shows for a month, read in one go.
+ *
+ * The hero and the recent list follow the viewed account (`accountId`, or the primary one
+ * when null or no longer available). Transfers are stored once and signed from the viewed
+ * account: the ING → Economii transfer is −500 on ING and +500 on Economii. Budget, top
+ * categories and the insight stay about all spending.
+ */
+export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = null) {
   const settings = getSettings(db);
   const primary = getPrimaryAccount(db);
-  const view: View = { kind: 'overview', perspectiveAccountId: primary?.id ?? '' };
+  const accounts = listAccountsWithBalances(db).filter((a) => !a.hidden || a.id === accountId);
+  const viewed = accounts.find((a) => a.id === accountId) ?? accounts.find((a) => a.id === primary?.id);
+  const onPrimary = !viewed || viewed.id === primary?.id;
   const range = monthRange(month, settings.monthStartDay);
   const previous = monthRange(addMonths(month, -1), settings.monthStartDay);
   const totals = categoryTotals(db, range, 'expense');
   const expensesTotal = totals.reduce((s, c) => s + c.amount, 0);
   const today = datePart(nowLocal());
 
+  const view: View = onPrimary
+    ? { kind: 'overview', perspectiveAccountId: primary?.id ?? '' }
+    : { kind: 'account', accountId: viewed.id };
+  const summary = periodSummary(db, range, view, settings.includeTransfersInSold);
+  // The primary account's tiles are the month's Venituri / Cheltuieli (as on Tranzacții);
+  // another account's tiles are what went into and out of it, transfers included.
+  const flows = onPrimary
+    ? { moneyIn: summary.income, moneyOut: summary.expenses }
+    : accountPeriodFlows(db, range, viewed.id);
+
   return {
     name: settings.profileName,
-    primary,
-    balance: primary ? accountBalanceOf(db, primary.id) : 0,
-    summary: periodSummary(db, range, view, settings.includeTransfersInSold),
+    accounts,
+    viewed,
+    onPrimary,
+    balance: viewed?.balance ?? 0,
+    flows,
     budget: budgetStatusFor(db, range, null),
     daysLeft: daysLeft(range, today),
     top: totals.slice(0, 3).map((c) => ({ ...c, share: expensesTotal > 0 ? c.amount / expensesTotal : 0 })),

@@ -97,7 +97,7 @@ Newest at the bottom of each section.
   base for the planned account switcher on Acasă.
 - **Credit card "De plată"** = amount owed at the end of the last statement day.
 - **Backup** is the SQLite database written with `VACUUM INTO` (`.coinybackup`), shared with the
-  system share sheet. **Receipt photos are not included yet.** Restore previews the file
+  system share sheet. Restore previews the file
   (transactions, last date), writes an automatic safety copy to `documents/autobackups/`, then
   copies the tables shared by both schemas (older backups load; newer ones are refused).
 - **Month start day** is limited to 1–28 in Settings to avoid ambiguous short months.
@@ -107,13 +107,29 @@ Newest at the bottom of each section.
 
 ## Product decisions (from Ionuț, 2026-11-26, after Milestone 5)
 
-- **No receipt photos.** Transactions keep only written notes. To do: remove the camera button
-  and receipt chip from the add sheet, the `expo-image-picker` dependency and its camera/photo
-  permissions (simpler Play Store Data safety form); leave `receipt_uri` unused or drop it in a
-  migration.
+- **No receipt photos.** Transactions keep only written notes. Done 2026-11-27: the camera
+  button, receipt chip, `expo-image-picker` and its camera/photo permissions are gone. The
+  `receipt_uri` column stays in the schema, unused (no migration needed).
 - **Not wanted:** credit card detail screen with billing cycle and "Plătește cardul" (Phase 2
   screen 8), tags on transactions, receipt OCR (Phase 3).
-- **Category suggests the vendor (not the reverse).** The category is chosen before the vendor,
-  so once a category is set, the Vânzător chips should show the vendors most used with that
-  category (e.g. Mâncare → Lidl, Kaufland, Mega Image); with no category, the overall top
-  vendors. Replaces the spec's Phase 3 idea "category suggested from the vendor".
+- **Category suggests the vendor (not the reverse).** Done 2026-11-27. With a category chosen,
+  the empty Vânzător field shows up to 3 vendors used with it, ranked by how often:
+  - a main category (Mâncare) counts its subcategories too → Lidl, Kaufland, Mega Image;
+  - a subcategory (Mâncare › În oraș) ranks its own vendors first, then fills from the rest of
+    the family (parent and sibling subcategories) → Restaurant La Mama, Lidl, Kaufland;
+  - a category with no vendor history shows no chips (no unrelated suggestions);
+  - with no category, the overall top 3; while typing, matches over all vendors, the category's
+    first.
+  Replaces the spec's Phase 3 idea "category suggested from the vendor".
+
+## Account switcher on Acasă (2026-11-27)
+
+- The hero title ("Sold ING · Cont curent ⌄") opens **Alege contul** when there is more than one
+  visible account. Acasă starts on the primary account on every launch; the choice lasts for the
+  session.
+- On another account the hero shows that account's balance, and the tiles become **Intrări /
+  Ieșiri** (incomes + transfers in / expenses + transfers out + fees), so a savings account shows
+  +500 from the ING transfer. The primary account keeps Venituri / Cheltuieli as before.
+- **Tranzacții recente** follow the viewed account; transfers are stored once and signed from it
+  (−500 on ING, +500 on Fond urgență). "Vezi tot" opens that account's detail.
+- Budget, top categories and the insight stay about all spending.

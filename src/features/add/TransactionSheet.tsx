@@ -71,7 +71,6 @@ function useInitDraft(editingId: string | undefined, initialType: TransactionTyp
         occurredAt: existing.occurredAt,
         vendor: existing.vendorId ? (getVendor(db, existing.vendorId)?.name ?? '') : '',
         note: existing.note ?? '',
-        receiptUri: existing.receiptUri,
       });
     } else {
       const accounts = listAccountsWithBalances(db);
@@ -108,7 +107,8 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
   const accounts = useDbQuery((d) => listAccountsWithBalances(d));
   const tree = useDbQuery((d) => listCategoryTree(d, kind));
   const vendorQuery = draft.vendor;
-  const suggestions = useDbQuery((d) => suggestVendors(d, vendorQuery));
+  const vendorCategory = draft.categoryId;
+  const suggestions = useDbQuery((d) => suggestVendors(d, vendorQuery, vendorCategory));
 
   // Ask before discarding anything more than an amount (Android back, X, scrim).
   const [allowLeave, setAllowLeave] = useState(false);
@@ -314,12 +314,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                 onChange={(vendor) => draft.set({ vendor })}
                 suggestions={suggestions}
               />
-              <NoteField
-                value={draft.note}
-                onChange={(note) => draft.set({ note })}
-                receiptUri={draft.receiptUri}
-                onReceipt={(receiptUri) => draft.set({ receiptUri })}
-              />
+              <NoteField value={draft.note} onChange={(note) => draft.set({ note })} />
             </>
           )}
           {draft.editingId ? (

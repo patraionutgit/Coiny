@@ -13,7 +13,6 @@ const base: Draft = {
   occurredAt: '2026-11-26T19:00',
   vendor: ' Lidl ',
   note: '',
-  receiptUri: null,
 };
 
 describe('checkDraft', () => {

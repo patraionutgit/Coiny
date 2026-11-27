@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDownLeft, ArrowUpRight, Sparkles } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, Sparkles } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -18,8 +18,13 @@ import { RowAmount, RowTile } from '../transactions/TransactionRowView';
 
 import type { HomeData } from './homeData';
 
-/** Gradient hero card: current-account balance + month income/expenses tiles. */
-export function HeroCard({ data }: { data: HomeData }) {
+/**
+ * Gradient hero card: the viewed account's balance + the month's tiles. With more than one
+ * account, the title opens the account switcher.
+ */
+export function HeroCard({ data, onSwitchAccount }: { data: HomeData; onSwitchAccount: () => void }) {
+  const canSwitch = data.accounts.length > 1;
+  const title = data.viewed ? t('home.balanceOf', { name: data.viewed.name }) : t('home.balance');
   const { colors } = useTheme();
   const tile = (label: string, amount: number, up: boolean) => (
     <View
@@ -70,10 +75,25 @@ export function HeroCard({ data }: { data: HomeData }) {
         <Rect width="100%" height="100%" fill="url(#hero)" />
       </Svg>
       <View style={{ padding: spacing.xl, gap: spacing.lg }}>
-        <View accessible accessibilityLabel={`${t('home.balance')}: ${spokenMoney(data.balance)}`}>
-          <Text variant="bodyMedium" style={{ color: 'rgba(255,255,255,0.85)' }}>
-            {data.primary ? t('home.balanceOf', { name: data.primary.name }) : t('home.balance')}
-          </Text>
+        <View>
+          <Pressable
+            accessibilityRole={canSwitch ? 'button' : undefined}
+            accessibilityLabel={`${title}: ${spokenMoney(data.balance)}${canSwitch ? `. ${t('home.chooseAccount')}` : ''}`}
+            disabled={!canSwitch}
+            onPress={onSwitchAccount}
+            hitSlop={8}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              alignSelf: 'flex-start',
+              minHeight: 28,
+            }}>
+            <Text variant="bodyMedium" style={{ color: 'rgba(255,255,255,0.85)' }} numberOfLines={1}>
+              {title}
+            </Text>
+            {canSwitch ? <ChevronDown size={18} color="rgba(255,255,255,0.85)" strokeWidth={2.2} /> : null}
+          </Pressable>
           <Text
             variant="heroAmount"
             tabular
@@ -85,8 +105,8 @@ export function HeroCard({ data }: { data: HomeData }) {
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
-          {tile(t('summary.income'), data.summary.income, true)}
-          {tile(t('summary.expenses'), data.summary.expenses, false)}
+          {tile(data.onPrimary ? t('summary.income') : t('home.moneyIn'), data.flows.moneyIn, true)}
+          {tile(data.onPrimary ? t('summary.expenses') : t('home.moneyOut'), data.flows.moneyOut, false)}
         </View>
       </View>
     </View>

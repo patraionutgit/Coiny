@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { datePart, formatMonthTitle, nowLocal } from '@/domain/dates';
-import { formatMoney, parseMoney } from '@/domain/money';
+import { formatMoney, parseMoney, spokenMoney } from '@/domain/money';
 import { lastMonths, monthOf } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
@@ -22,6 +22,7 @@ import { radius, spacing } from '@/ui/tokens';
 
 import { BudgetCard, HeroCard, InsightCard, RecentCard, TopCategories } from './HomeCards';
 import { loadHome } from './homeData';
+import { useHomeAccount } from './store';
 
 const initials = (name: string) =>
   name
@@ -35,8 +36,9 @@ const initials = (name: string) =>
 export function HomeScreen() {
   const { colors } = useTheme();
   const { month, setMonth } = usePeriod();
-  const data = useDbQuery((d) => loadHome(d, month));
-  const [sheet, setSheet] = useState<'month' | 'budget' | null>(null);
+  const { accountId, setAccountId } = useHomeAccount();
+  const data = useDbQuery((d) => loadHome(d, month, accountId));
+  const [sheet, setSheet] = useState<'month' | 'budget' | 'account' | null>(null);
   const today = datePart(nowLocal());
   const months = lastMonths(monthOf(today, getSettings(db).monthStartDay), 12).reverse();
 
@@ -90,7 +92,7 @@ export function HomeScreen() {
   return (
     <Screen header={header}>
       <View style={{ gap: spacing.lg }}>
-        <HeroCard data={data} />
+        <HeroCard data={data} onSwitchAccount={() => setSheet('account')} />
         <BudgetCard data={data} onSetBudget={() => setSheet('budget')} />
       </View>
       {data.top.length > 0 ? (
@@ -102,9 +104,19 @@ export function HomeScreen() {
           <SectionHeader
             title={t('home.recent')}
             actionLabel={t('home.seeAll')}
-            onAction={() => router.navigate('/transactions')}
+            onAction={() =>
+              data.onPrimary || !data.viewed
+                ? router.navigate('/transactions')
+                : router.push({ pathname: '/account/[id]', params: { id: data.viewed.id } })
+            }
           />
-          <RecentCard items={data.recent} />
+          {data.recent.length > 0 ? (
+            <RecentCard items={data.recent} />
+          ) : (
+            <Text variant="caption" color="textMuted" style={{ paddingHorizontal: spacing.xs }}>
+              {t('home.noRecent')}
+            </Text>
+          )}
         </>
       ) : (
         <EmptyState
@@ -137,6 +149,58 @@ export function HomeScreen() {
                 }}>
                 <Text variant="bodyStrong" color={active ? 'accentStrong' : 'text'}>
                   {formatMonthTitle(m.year, m.month)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </Sheet>
+      <Sheet visible={sheet === 'account'} onClose={() => setSheet(null)} title={t('home.chooseAccount')}>
+        <ScrollView style={{ maxHeight: 420 }}>
+          {data.accounts.map((a) => {
+            const active = a.id === data.viewed?.id;
+            return (
+              <Pressable
+                key={a.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${a.name}, ${spokenMoney(a.balance)}${a.isPrimary ? `, ${t('accounts.primary')}` : ''}`}
+                onPress={() => {
+                  setAccountId(a.isPrimary ? null : a.id);
+                  setSheet(null);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.md,
+                  minHeight: 56,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.md,
+                  backgroundColor: active ? colors.accentSoft : 'transparent',
+                }}>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: `${a.color}22`,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                  <Text style={{ fontSize: 18 }}>{a.emoji}</Text>
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="bodyStrong" color={active ? 'accentStrong' : 'text'} numberOfLines={1}>
+                    {a.name}
+                  </Text>
+                  {a.isPrimary ? (
+                    <Text variant="caption" color="textMuted">
+                      {t('accounts.primary')}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text variant="bodyStrong" tabular color={a.balance < 0 ? 'expense' : 'text'}>
+                  {formatMoney(a.balance)}
                 </Text>
               </Pressable>
             );

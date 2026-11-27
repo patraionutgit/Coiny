@@ -15,6 +15,34 @@ function viewAccountId(view: View): string {
   return view.kind === 'overview' ? view.perspectiveAccountId : view.accountId;
 }
 
+/**
+ * Money into and out of one account over a period: incomes and transfers in, versus
+ * expenses, transfers out and their fees.
+ */
+export function accountPeriodFlows(
+  db: AppDb,
+  range: DateRange,
+  accountId: string,
+): { moneyIn: Bani; moneyOut: Bani } {
+  return (
+    db
+      .select({
+        moneyIn: sql<number>`coalesce(sum(case
+          when ${transactions.type} = 'income' and ${transactions.accountId} = ${accountId} then ${transactions.amount}
+          when ${transactions.type} = 'transfer' and ${transactions.toAccountId} = ${accountId} then ${transactions.amount}
+        end), 0)`,
+        moneyOut: sql<number>`coalesce(sum(case
+          when ${transactions.type} = 'expense' and ${transactions.accountId} = ${accountId} then ${transactions.amount}
+          when ${transactions.type} = 'transfer' and ${transactions.accountId} = ${accountId}
+            then ${transactions.amount} + ${transactions.fee}
+        end), 0)`,
+      })
+      .from(transactions)
+      .where(and(live, inRange(range)))
+      .get() ?? { moneyIn: 0, moneyOut: 0 }
+  );
+}
+
 /** Venituri / Cheltuieli / Sold for a period, computed in SQL. */
 export function periodSummary(db: AppDb, range: DateRange, view: View, includeTransfers = true): Summary {
   const accountId = viewAccountId(view);

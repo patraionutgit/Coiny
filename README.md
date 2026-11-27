@@ -52,6 +52,7 @@ Without it, a fresh install starts with the onboarding.
 
 MVP milestones 0–5 are done: add/edit/transfer with calculator keypad, transactions list with
 copy/delete, Acasă, Statistici, category detail, accounts with net worth and account detail,
-settings, categories, backup/restore, CSV export, onboarding. Phase 2 (dark mode, recurring
+settings, categories, backup/restore, CSV export, onboarding. Since then: no receipt photos
+(notes only), vendor suggestions follow the chosen category, account switcher on Acasă. Phase 2 (dark mode, recurring
 transactions, PIN, reminders, search/filters, calendar view, widgets) is not started.
 See `docs/DECISIONS.md` for deviations from the mock-ups.

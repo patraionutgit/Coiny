@@ -21,10 +21,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": {
       "favicon": "./assets/images/favicon.png"
@@ -40,15 +37,7 @@
         }
       ],
       "expo-sqlite",
-      "expo-sharing",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Coiny folosește galeria doar ca să atașezi poza bonului la o tranzacție.",
-          "cameraPermission": "Coiny folosește camera doar ca să fotografiezi bonul unei tranzacții.",
-          "microphonePermission": false
-        }
-      ]
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

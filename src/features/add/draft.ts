@@ -19,7 +19,6 @@ export type Draft = {
   occurredAt: LocalDateTime;
   vendor: string;
   note: string;
-  receiptUri: string | null;
 };
 
 type Actions = {
@@ -27,7 +26,7 @@ type Actions = {
   set: (patch: Partial<Draft>) => void;
   press: (key: KeypadKey) => void;
   setType: (type: TransactionType) => void;
-  /** After "Salvează și adaugă": clears amount, category, vendor, note and receipt; keeps account and date. */
+  /** After "Salvează și adaugă": clears amount, category, vendor and note; keeps account and date. */
   clearForNext: () => void;
 };
 
@@ -41,7 +40,6 @@ const EMPTY: Omit<Draft, 'occurredAt' | 'sessionId'> = {
   fee: 0,
   vendor: '',
   note: '',
-  receiptUri: null,
 };
 
 export const useDraft = create<Draft & Actions>((set, get) => ({
@@ -65,7 +63,7 @@ export const useDraft = create<Draft & Actions>((set, get) => ({
     const expr = type === 'transfer' && /[+−×÷]/.test(current.expr) ? bankText(value) : current.expr;
     set({ type, categoryId: null, expr });
   },
-  clearForNext: () => set({ expr: '', categoryId: null, vendor: '', note: '', receiptUri: null, fee: 0 }),
+  clearForNext: () => set({ expr: '', categoryId: null, vendor: '', note: '', fee: 0 }),
 }));
 
 /** Bani → keypad text ("4550" → "45,5", "3520000" → "35200"). */
@@ -79,5 +77,5 @@ export function bankText(value: Bani): string {
 
 /** Whether the user typed more than an amount (asks before discarding). */
 export function hasExtraInput(d: Draft): boolean {
-  return !!(d.categoryId || d.vendor.trim() || d.note.trim() || d.receiptUri || d.fee);
+  return !!(d.categoryId || d.vendor.trim() || d.note.trim() || d.fee);
 }

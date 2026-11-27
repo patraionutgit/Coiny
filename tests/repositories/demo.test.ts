@@ -20,6 +20,7 @@ import { groupByDay, listForExport, listTransactions, rowTitle } from '@/reposit
 import { buildCsv } from '@/features/data/csv';
 import { suggestVendors } from '@/repositories/vendors';
 import { getSettings } from '@/repositories/settings';
+import { loadHome } from '@/features/home/homeData';
 
 import { createTestDb } from '../helpers/db';
 
@@ -131,6 +132,63 @@ describe('demo data matches the mock-ups', () => {
   it('vendor suggestions', () => {
     expect(suggestVendors(db, '').map((v) => v.name)).toEqual(['Lidl', 'Kaufland', 'Mega Image']);
     expect(suggestVendors(db, 'rest').map((v) => v.name)).toEqual(['Restaurant La Mama']);
+  });
+
+  it('vendor suggestions follow the chosen category', () => {
+    const cat = (path: string) => {
+      const [main, sub] = path.split(' › ');
+      const parent = listCategoryTree(db, 'expense').find((c) => c.name === main)!;
+      return sub ? parent.children.find((c) => c.name === sub)!.id : parent.id;
+    };
+    const names = (categoryId: string, query = '') =>
+      suggestVendors(db, query, categoryId).map((v) => v.name);
+    expect(names(cat('Mâncare'))).toEqual(['Lidl', 'Kaufland', 'Mega Image']);
+    expect(names(cat('Mâncare › În oraș'))).toEqual(['Restaurant La Mama', 'Lidl', 'Kaufland']);
+    expect(names(cat('Transport'))).toEqual(['Bolt', 'OMV']);
+    expect(names(cat('Transport › Taxi / Bolt'))).toEqual(['Bolt', 'OMV']);
+    expect(names(cat('Distracție'))).toEqual(['Cinema City']);
+    // A category without history suggests nothing; typing still searches every vendor.
+    expect(names(cat('Abonamente'))).toEqual([]);
+    expect(names(cat('Transport'), 'em')).toEqual(['eMAG', 'Cinema City', 'Dedeman']);
+  });
+
+  it('Acasă shows the primary account by default', () => {
+    const home = loadHome(db, { year: 2026, month: 11 });
+    expect(home.viewed?.name).toBe('ING · Cont curent');
+    expect(home.onPrimary).toBe(true);
+    expect(home.balance).toBe(3200000);
+    expect(home.flows).toEqual({ moneyIn: 3520000, moneyOut: 78090 });
+    expect(home.accounts.map((a) => a.name)).toEqual([
+      'Portofel',
+      'ING · Cont curent',
+      'Revolut Credit',
+      'Fond urgență',
+    ]);
+  });
+
+  it('Acasă account switcher: the same transfer is − on ING and + on Fond urgență', () => {
+    const nov = { year: 2026, month: 11 };
+    const ingHome = loadHome(db, nov);
+    const ingTransfer = listTransactions(db, { range: NOV, view }).find((r) => r.type === 'transfer');
+    expect(ingTransfer?.effect.signed).toBe(-50000);
+
+    const savingsId = ingHome.accounts.find((a) => a.name === 'Fond urgență')!.id;
+    const savings = loadHome(db, nov, savingsId);
+    expect(savings.onPrimary).toBe(false);
+    expect(savings.balance).toBe(300000);
+    expect(savings.flows).toEqual({ moneyIn: 50000, moneyOut: 0 });
+    expect(savings.recent).toHaveLength(1);
+    expect(savings.recent[0]).toMatchObject({ id: ingTransfer?.id, effect: { signed: 50000 } });
+
+    const card = loadHome(db, nov, ingHome.accounts.find((a) => a.name === 'Revolut Credit')!.id);
+    expect(card.flows).toEqual({ moneyIn: 0, moneyOut: 67450 });
+    expect(card.recent.every((r) => r.accountName === 'Revolut Credit')).toBe(true);
+    // Budget and top categories stay about all spending.
+    expect(card.budget).toEqual(ingHome.budget);
+    expect(card.top).toEqual(ingHome.top);
+
+    // An unknown or deleted account falls back to the primary one.
+    expect(loadHome(db, nov, 'missing').viewed?.name).toBe('ING · Cont curent');
   });
 
   it('Acasă insight compares with October', () => {

@@ -32,7 +32,6 @@ export function checkDraft(draft: Draft): SaveCheck {
       vendorName: draft.type === 'transfer' ? null : draft.vendor.trim() || null,
       note: draft.note.trim() || null,
       occurredAt: draft.occurredAt,
-      receiptUri: draft.receiptUri,
     },
   };
 }

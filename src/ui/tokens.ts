@@ -26,6 +26,19 @@ export const lightColors = {
   onDark: '#FFFFFF',
   onAccent: '#FFFFFF',
   scrim: 'rgba(16,24,40,0.45)',
+  /** Hairline between rows inside a card. */
+  divider: '#F2F4F7',
+  /** Sheet grab handle, dashed outlines. */
+  grabber: '#D0D5DD',
+  /** Track behind the Cheltuială / Venit / Transfer tabs. */
+  segmentTrack: '#E9EBF1',
+  /** Selected segment of a SegmentedControl. */
+  segmentActive: '#FFFFFF',
+  expenseSoft: '#FDECEC',
+  incomeSoft: '#E3F8EE',
+  transferSoft: '#E4EFFF',
+  /** Action text on the dark toast ("Anulează"). */
+  toastAction: '#B7AEFA',
 } as const;
 
 export type ColorTokens = { [K in keyof typeof lightColors]: string };
@@ -52,10 +65,19 @@ export const darkColors: ColorTokens = {
   transfer: '#53A1F5',
   transferText: '#84ADFF',
   warning: '#F7A43A',
-  dark: '#0B0C10',
+  // Dark cards (net worth, toast) need to stand out from the near-black background.
+  dark: '#23253A',
   onDark: '#FFFFFF',
   onAccent: '#FFFFFF',
   scrim: 'rgba(0,0,0,0.6)',
+  divider: '#24262E',
+  grabber: '#3A3D48',
+  segmentTrack: '#1F2027',
+  segmentActive: '#33364A',
+  expenseSoft: '#3A1D1C',
+  incomeSoft: '#14301F',
+  transferSoft: '#172A44',
+  toastAction: '#B7AEFA',
 };
 
 export const spacing = {

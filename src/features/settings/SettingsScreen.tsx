@@ -11,6 +11,7 @@ import { t } from '@/i18n';
 import { getSettings, setSetting } from '@/repositories/settings';
 import { Card } from '@/ui/Card';
 import { SwitchRow } from '@/ui/FormField';
+import { SegmentedControl } from '@/ui/SegmentedControl';
 import { IconButton } from '@/ui/IconButton';
 import { PromptSheet } from '@/ui/PromptSheet';
 import { Screen } from '@/ui/Screen';
@@ -168,6 +169,20 @@ export function SettingsScreen() {
             value={settings.includeTransfersInSold}
             onChange={(v) => setSetting(db, 'includeTransfersInSold', v)}
           />
+        </Section>
+        <Section title={t('settings.appearance')}>
+          <View style={{ paddingVertical: spacing.sm, gap: spacing.sm }}>
+            <Text variant="bodyMedium">{t('settings.theme')}</Text>
+            <SegmentedControl
+              segments={[
+                { value: 'system', label: t('settings.themeSystem') },
+                { value: 'light', label: t('settings.themeLight') },
+                { value: 'dark', label: t('settings.themeDark') },
+              ]}
+              value={settings.theme}
+              onChange={(theme) => setSetting(db, 'theme', theme)}
+            />
+          </View>
         </Section>
         <Section title={t('settings.organize')}>
           <Row label={t('settings.categories')} onPress={() => router.push('/categories')} />

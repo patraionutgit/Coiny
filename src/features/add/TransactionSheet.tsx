@@ -220,7 +220,13 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
           gap: spacing.md,
         }}>
         <View
-          style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#D0D5DD' }}
+          style={{
+            alignSelf: 'center',
+            width: 40,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: colors.grabber,
+          }}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Pressable
@@ -373,7 +379,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                         height: 52,
                         borderRadius: radius.md,
                         borderWidth: 1.5,
-                        borderColor: '#D0D5DD',
+                        borderColor: colors.grabber,
                         backgroundColor: colors.surface,
                         alignItems: 'center',
                         justifyContent: 'center',

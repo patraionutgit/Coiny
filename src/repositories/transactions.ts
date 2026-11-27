@@ -22,6 +22,8 @@ export type TransactionInput = {
   note?: string | null;
   occurredAt: LocalDateTime;
   receiptUri?: string | null;
+  /** Set on transactions created by a recurring rule; left unchanged by updates. */
+  recurringRuleId?: string;
 };
 
 export class TransactionValidationError extends Error {}
@@ -54,16 +56,25 @@ function toColumns(db: AppDb, input: TransactionInput) {
     note: input.note?.trim() || null,
     occurredAt: input.occurredAt,
     receiptUri: input.receiptUri ?? null,
+    recurringRuleId: input.recurringRuleId,
   };
+}
+
+/** Inserts a validated transaction (callers wrap it in a database transaction). */
+export function insertTransaction(db: AppDb, input: TransactionInput): string {
+  validate(input);
+  const id = newId();
+  db.insert(transactions)
+    .values({ id, ...toColumns(db, input) })
+    .run();
+  return id;
 }
 
 export function createTransaction(db: AppDb, input: TransactionInput): string {
   validate(input);
-  const id = newId();
+  let id = '';
   db.transaction((tx) => {
-    tx.insert(transactions)
-      .values({ id, ...toColumns(tx, input) })
-      .run();
+    id = insertTransaction(tx, input);
   });
   return id;
 }
@@ -132,6 +143,7 @@ export type TransactionListItem = {
   categoryName: string | null;
   categoryEmoji: string | null;
   categoryTint: string | null;
+  categoryColor: string | null;
   parentCategoryId: string | null;
   parentCategoryName: string | null;
   vendorName: string | null;
@@ -206,6 +218,7 @@ export function listTransactions(db: AppDb, { range, view, categoryId }: ListFil
         // Subcategories show the parent's emoji and tint.
         categoryEmoji: (parent ?? category)?.emoji ?? null,
         categoryTint: (parent ?? category)?.tint ?? null,
+        categoryColor: (parent ?? category)?.color ?? null,
         parentCategoryId: parent?.id ?? null,
         parentCategoryName: parent?.name ?? null,
         vendorName,

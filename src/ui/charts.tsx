@@ -122,7 +122,11 @@ export function Donut({
   );
 }
 
-/** Smooth path through points (Catmull-Rom → cubic Bézier). */
+/**
+ * Smooth path through points (Catmull-Rom → cubic Bézier). Control points are clamped to
+ * each segment's vertical range, so the curve never overshoots (a flat 0 stretch followed by
+ * a rise does not dip below zero).
+ */
 function smoothPath(points: { x: number; y: number }[]): string {
   if (points.length === 0) return '';
   const first = points[0]!;
@@ -132,10 +136,13 @@ function smoothPath(points: { x: number; y: number }[]): string {
     const p1 = points[i]!;
     const p2 = points[i + 1]!;
     const p3 = points[i + 2] ?? p2;
+    const lo = Math.min(p1.y, p2.y);
+    const hi = Math.max(p1.y, p2.y);
+    const clamp = (y: number) => Math.min(hi, Math.max(lo, y));
     const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c1y = clamp(p1.y + (p2.y - p0.y) / 6);
     const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
+    const c2y = clamp(p2.y - (p3.y - p1.y) / 6);
     d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
   }
   return d;

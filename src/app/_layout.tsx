@@ -12,11 +12,20 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { DatabaseProvider } from '@/db/DatabaseProvider';
+import * as SystemUI from 'expo-system-ui';
+
+import { DatabaseProvider, useDbQuery } from '@/db/DatabaseProvider';
+import { getSettings } from '@/repositories/settings';
 import { t } from '@/i18n';
 import { EmptyState } from '@/ui/EmptyState';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 import { ToastProvider } from '@/ui/Toast';
+
+/** Applies the theme chosen in Setări (Sistem / Luminos / Întunecat). */
+function ThemedApp({ children }: { children: React.ReactNode }) {
+  const mode = useDbQuery((d) => getSettings(d).theme);
+  return <ThemeProvider mode={mode}>{children}</ThemeProvider>;
+}
 
 function DatabaseError({ message }: { message: string }) {
   console.error('Database migration failed:', message);
@@ -29,6 +38,10 @@ const sheetOptions = { presentation: 'transparentModal', animation: 'slide_from_
 
 function RootStack() {
   const { colors, isDark } = useTheme();
+  useEffect(() => {
+    // Root view behind screens and the keyboard, so transitions do not flash white.
+    SystemUI.setBackgroundColorAsync(colors.bg);
+  }, [colors.bg]);
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -66,11 +79,13 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider mode="light">
+      <ThemeProvider mode="system">
         <DatabaseProvider onError={(error) => <DatabaseError message={error.message} />}>
-          <ToastProvider>
-            <RootStack />
-          </ToastProvider>
+          <ThemedApp>
+            <ToastProvider>
+              <RootStack />
+            </ToastProvider>
+          </ThemedApp>
         </DatabaseProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

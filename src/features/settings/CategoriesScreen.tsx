@@ -161,7 +161,7 @@ function CategorySheet({ editing, onClose }: { editing: Editing; onClose: () => 
 
 /** Manage categories: expense/income tabs, subcategories inline, add/edit/archive, move up. */
 export function CategoriesScreen() {
-  const { colors } = useTheme();
+  const { colors, tileColor } = useTheme();
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [editing, setEditing] = useState<Editing | null>(null);
   const tree = useDbQuery((d) => listCategoryTree(d, kind));
@@ -218,7 +218,7 @@ export function CategoriesScreen() {
                     width: 40,
                     height: 40,
                     borderRadius: radius.tile,
-                    backgroundColor: c.tint,
+                    backgroundColor: tileColor(c.tint, c.color),
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>

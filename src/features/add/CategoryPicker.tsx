@@ -29,6 +29,7 @@ export function categoryLabel(tree: readonly CategoryNode[], id: string | null) 
   return {
     emoji: top.emoji,
     tint: top.tint,
+    color: top.color,
     text: parent ? `${parent.name} › ${category.name}` : category.name,
   };
 }
@@ -37,7 +38,7 @@ type FieldProps = { tree: readonly CategoryNode[]; value: string | null; open: b
 
 /** Field row: icon tile + "Categorie" + value or "Alege categorie" + chevron. Accent ring while the picker is open. */
 export function CategoryField({ tree, value, open, onPress }: FieldProps) {
-  const { colors } = useTheme();
+  const { colors, tileColor } = useTheme();
   const label = categoryLabel(tree, value);
   return (
     <Pressable
@@ -61,7 +62,7 @@ export function CategoryField({ tree, value, open, onPress }: FieldProps) {
           width: 36,
           height: 36,
           borderRadius: 12,
-          backgroundColor: label?.tint ?? colors.surfaceMuted,
+          backgroundColor: label ? tileColor(label.tint, label.color) : colors.surfaceMuted,
           alignItems: 'center',
           justifyContent: 'center',
         }}>

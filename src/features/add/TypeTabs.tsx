@@ -32,7 +32,7 @@ export function TypeTabs({
         gap: 4,
         padding: 4,
         borderRadius: 14,
-        backgroundColor: '#E9EBF1',
+        backgroundColor: colors.segmentTrack,
       }}>
       {TYPES.map((type) => {
         const active = type === value;

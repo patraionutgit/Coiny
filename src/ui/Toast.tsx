@@ -114,7 +114,7 @@ function ToastView({ toast, onDone }: { toast: ToastState; onDone: () => void })
             toast.onAction?.();
             onDone();
           }}>
-          <Text variant="bodyStrong" style={{ color: '#B7AEFA' }}>
+          <Text variant="bodyStrong" style={{ color: colors.toastAction }}>
             {toast.actionLabel}
           </Text>
         </Pressable>

@@ -43,6 +43,7 @@ const shortDate = (d: LocalDate) => {
 
 /** Statistici: period chips, expense/income toggle, donut, category list, change vs last month. */
 export function StatsScreen() {
+  const { tileColor } = useTheme();
   const { month, shift } = usePeriod();
   const today = datePart(nowLocal());
   const [period, setPeriod] = useState<PeriodKind>('month');
@@ -156,7 +157,7 @@ export function StatsScreen() {
                     width: 40,
                     height: 40,
                     borderRadius: radius.tile,
-                    backgroundColor: c.tint,
+                    backgroundColor: tileColor(c.tint, c.color),
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>

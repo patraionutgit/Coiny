@@ -19,6 +19,7 @@ import { IconButton } from '@/ui/IconButton';
 import { MonthSwitcher } from '@/ui/MonthSwitcher';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { spacing } from '@/ui/tokens';
 
 import { SummaryPills } from '../transactions/SummaryPills';
@@ -30,6 +31,7 @@ import { RowAmount, RowTile } from '../transactions/TransactionRowView';
  * from this account (a transfer into savings shows "+"), with the running balance.
  */
 export function AccountDetailScreen({ id }: { id: string }) {
+  const { colors } = useTheme();
   const { month, shift } = usePeriod();
   const data = useDbQuery((d) => {
     const account = getAccount(d, id);
@@ -127,7 +129,7 @@ export function AccountDetailScreen({ id }: { id: string }) {
                       paddingHorizontal: spacing.lg,
                       paddingVertical: spacing.md + 2,
                       borderTopWidth: i === 0 ? 0 : 1,
-                      borderTopColor: '#F2F4F7',
+                      borderTopColor: colors.divider,
                     }}>
                     <RowTile item={item} />
                     <View style={{ flex: 1, gap: 2 }}>

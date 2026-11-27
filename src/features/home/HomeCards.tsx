@@ -171,6 +171,7 @@ export function BudgetCard({ data, onSetBudget }: { data: HomeData; onSetBudget:
 
 /** Three category tiles with a thin bar = share of the month's expenses. */
 export function TopCategories({ data }: { data: HomeData }) {
+  const { tileColor } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: spacing.md }}>
       {data.top.map((c) => (
@@ -186,7 +187,7 @@ export function TopCategories({ data }: { data: HomeData }) {
                 width: 34,
                 height: 34,
                 borderRadius: 10,
-                backgroundColor: c.tint,
+                backgroundColor: tileColor(c.tint, c.color),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
@@ -236,6 +237,7 @@ export function InsightCard({ data }: { data: HomeData }) {
 
 /** Last 4 transactions in one card. */
 export function RecentCard({ items }: { items: TransactionListItem[] }) {
+  const { colors } = useTheme();
   const today = datePart(nowLocal());
   return (
     <Card padded={false}>
@@ -251,7 +253,7 @@ export function RecentCard({ items }: { items: TransactionListItem[] }) {
             paddingHorizontal: spacing.lg,
             paddingVertical: spacing.md + 2,
             borderTopWidth: i === 0 ? 0 : 1,
-            borderTopColor: '#F2F4F7',
+            borderTopColor: colors.divider,
           }}>
           <RowTile item={item} />
           <View style={{ flex: 1, gap: 2 }}>

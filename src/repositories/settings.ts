@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mainCurrency: 'RON',
   monthStartDay: 1,
   weekStart: 1,
-  theme: 'light',
+  theme: 'system',
   accent: '#6C5CE7',
   showSwipeHint: true,
   includeTransfersInSold: true,

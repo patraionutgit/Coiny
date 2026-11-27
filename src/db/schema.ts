@@ -201,3 +201,4 @@ export type CategoryRow = typeof categories.$inferSelect;
 export type VendorRow = typeof vendors.$inferSelect;
 export type TransactionRow = typeof transactions.$inferSelect;
 export type BudgetRow = typeof budgets.$inferSelect;
+export type RecurringRuleRow = typeof recurringRules.$inferSelect;

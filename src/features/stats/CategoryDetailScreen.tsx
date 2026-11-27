@@ -31,7 +31,7 @@ import { RowAmount, RowTile } from '../transactions/TransactionRowView';
 
 /** Category drill-down for a month: total, 8-month trend, budget, subcategories, transactions. */
 export function CategoryDetailScreen({ id }: { id: string }) {
-  const { colors } = useTheme();
+  const { colors, tileColor } = useTheme();
   const { width } = useWindowDimensions();
   const { month, shift } = usePeriod();
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -100,7 +100,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
               width: 64,
               height: 64,
               borderRadius: 20,
-              backgroundColor: category.tint,
+              backgroundColor: tileColor(category.tint, category.color),
               alignItems: 'center',
               justifyContent: 'center',
             }}>
@@ -249,7 +249,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
                       paddingHorizontal: spacing.lg,
                       paddingVertical: spacing.md + 2,
                       borderTopWidth: day === days[0] && i === 0 ? 0 : 1,
-                      borderTopColor: '#F2F4F7',
+                      borderTopColor: colors.divider,
                     }}>
                     <RowTile item={item} />
                     <View style={{ flex: 1, gap: 2 }}>

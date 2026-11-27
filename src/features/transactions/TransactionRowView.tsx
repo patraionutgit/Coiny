@@ -9,10 +9,11 @@ import { radius, spacing } from '@/ui/tokens';
 
 /** Emoji tile for a row: category emoji on its tint, or ⇄ on a tinted tile for transfers. */
 export function RowTile({ item }: { item: TransactionListItem }) {
-  const { colors } = useTheme();
+  const { colors, tileColor } = useTheme();
   if (item.type === 'transfer') {
     const tone = item.effect.tone;
-    const bg = tone === 'expense' ? '#FDECEC' : tone === 'income' ? '#E3F8EE' : '#E4EFFF';
+    const bg =
+      tone === 'expense' ? colors.expenseSoft : tone === 'income' ? colors.incomeSoft : colors.transferSoft;
     const fg =
       tone === 'expense' ? colors.expenseText : tone === 'income' ? colors.incomeText : colors.transferText;
     return (
@@ -35,7 +36,10 @@ export function RowTile({ item }: { item: TransactionListItem }) {
         width: 40,
         height: 40,
         borderRadius: radius.tile,
-        backgroundColor: item.categoryTint ?? colors.surfaceMuted,
+        backgroundColor:
+          item.categoryTint && item.categoryColor
+            ? tileColor(item.categoryTint, item.categoryColor)
+            : colors.surfaceMuted,
         alignItems: 'center',
         justifyContent: 'center',
       }}>

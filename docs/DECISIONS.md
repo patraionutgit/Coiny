@@ -133,3 +133,15 @@ Newest at the bottom of each section.
 - **Tranzacții recente** follow the viewed account; transfers are stored once and signed from it
   (−500 on ING, +500 on Fond urgență). "Vezi tot" opens that account's detail.
 - Budget, top categories and the insight stay about all spending.
+
+## Dark mode (2026-11-27)
+
+- Setări → Aspect → **Temă: Sistem / Luminos / Întunecat**. Default is **Sistem** (follows the
+  phone); `app.json` uses `userInterfaceStyle: automatic`.
+- Dark palette lives next to the light one in `src/ui/tokens.ts`; screens use tokens only (no
+  hard-coded greys). Category tiles keep their pastel tints in light mode; in dark mode the tile
+  is the category colour at 20% opacity, so pastels do not glare.
+- The net-worth card and toast use a dark-blue surface (`#23253A`) in dark mode so they still
+  stand out from the near-black background.
+- Charts: the smoothed line no longer dips below zero after flat stretches (control points are
+  clamped per segment).

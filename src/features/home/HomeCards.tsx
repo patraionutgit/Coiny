@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { formatMoney, spokenMoney } from '@/domain/money';
-import { formatRelative, datePart, nowLocal } from '@/domain/dates';
+import { formatRelative, datePart, monthName, nowLocal } from '@/domain/dates';
 import { t } from '@/i18n';
 import type { TransactionListItem } from '@/repositories/transactions';
 import { rowTitle } from '@/repositories/transactions';
@@ -19,7 +19,8 @@ import { RowAmount, RowTile } from '../transactions/TransactionRowView';
 import type { HomeData } from './homeData';
 
 /**
- * Gradient hero card: the viewed account's balance + the month's tiles. With more than one
+ * Gradient hero card: the shown month's result (Venituri − Cheltuieli) for the viewed account,
+ * its total balance underneath, and the month's tiles. With more than one
  * account, the title opens the account switcher. The tiles open Tranzacții filtered to that
  * side; the rest of the card opens Tranzacții.
  */
@@ -33,7 +34,10 @@ export function HeroCard({
   onOpen: (side: 'in' | 'out' | null) => void;
 }) {
   const canSwitch = data.accounts.length > 1;
-  const title = data.viewed ? t('home.balanceOf', { name: data.viewed.name }) : t('home.balance');
+  const monthLabel = monthName(data.month.month).toLowerCase();
+  const title = data.viewed
+    ? t('home.monthBalanceOf', { month: monthLabel, name: data.viewed.name })
+    : t('home.monthBalance', { month: monthLabel });
   const { colors } = useTheme();
   const tile = (label: string, amount: number, up: boolean) => (
     <Pressable
@@ -92,7 +96,7 @@ export function HeroCard({
         <View>
           <Pressable
             accessibilityRole={canSwitch ? 'button' : undefined}
-            accessibilityLabel={`${title}: ${spokenMoney(data.balance)}${canSwitch ? `. ${t('home.chooseAccount')}` : ''}`}
+            accessibilityLabel={`${title}: ${spokenMoney(data.monthBalance)}${canSwitch ? `. ${t('home.chooseAccount')}` : ''}`}
             disabled={!canSwitch}
             onPress={onSwitchAccount}
             hitSlop={8}
@@ -115,7 +119,10 @@ export function HeroCard({
             numberOfLines={1}
             adjustsFontSizeToFit
             style={{ fontSize: 38 }}>
-            {formatMoney(data.balance)}
+            {formatMoney(data.monthBalance)}
+          </Text>
+          <Text variant="captionMedium" style={{ color: 'rgba(255,255,255,0.8)' }} numberOfLines={1}>
+            {t('home.accountTotal', { amount: formatMoney(data.balance) })}
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.md }}>

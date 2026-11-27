@@ -158,6 +158,8 @@ describe('demo data matches the mock-ups', () => {
     expect(home.onPrimary).toBe(true);
     expect(home.balance).toBe(3200000);
     expect(home.flows).toEqual({ moneyIn: 3520000, moneyOut: 78090 });
+    // Acasă shows the month result: Venituri − Cheltuieli − transfer out (Sold, decision 3).
+    expect(home.monthBalance).toBe(3520000 - 78090 - 50000);
     expect(home.accounts.map((a) => a.name)).toEqual([
       'Portofel',
       'ING · Cont curent',
@@ -177,6 +179,7 @@ describe('demo data matches the mock-ups', () => {
     expect(savings.onPrimary).toBe(false);
     expect(savings.balance).toBe(300000);
     expect(savings.flows).toEqual({ moneyIn: 50000, moneyOut: 0 });
+    expect(savings.monthBalance).toBe(50000);
     expect(savings.recent).toHaveLength(1);
     expect(savings.recent[0]).toMatchObject({ id: ingTransfer?.id, effect: { signed: 50000 } });
 

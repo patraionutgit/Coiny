@@ -289,3 +289,12 @@ Newest at the bottom of each section.
 - Tapping the month title (Tranzacții, Bugete, account detail) opens **Alege luna**: a year
   switcher and the 12 months; tapping a month jumps to it.
 - Long-press on a transaction: **Anulează** (left), Șterge, **Copiază** (right).
+
+## Acasă shows the month's result (2026-11-27)
+
+- The big number on Acasă is **Sold {lună}** = Venituri − Cheltuieli of the shown month (same as
+  the "Sold" pill on Tranzacții, so it includes transfers out of the current account when that
+  setting is on). Switching the month on Acasă changes it. For another account (switcher): what
+  came in minus what went out that month.
+- The account's total balance (all time, up to now) stays on Conturi and is shown small under the
+  big number: "În cont acum: …".

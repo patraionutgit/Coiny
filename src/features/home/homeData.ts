@@ -50,7 +50,14 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     accounts,
     viewed,
     onPrimary,
+    /** The account's running balance (all time, up to now), as on Conturi. */
     balance: viewed?.balance ?? 0,
+    /**
+     * The month's own result, shown big on Acasă: Venituri − Cheltuieli of the shown month (the
+     * same "Sold" as on Tranzacții); for another account, what came in minus what went out.
+     */
+    monthBalance: onPrimary ? summary.balance : flows.moneyIn - flows.moneyOut,
+    month,
     flows,
     budget: budgetStatusFor(db, range, null),
     daysLeft: daysLeft(fullMonth, today),

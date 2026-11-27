@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Sparkles } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { formatMoney, spokenMoney } from '@/domain/money';
@@ -15,6 +16,8 @@ import { useTheme } from '@/ui/theme';
 import { radius, shadows, spacing } from '@/ui/tokens';
 
 import { RowAmount, RowTile } from '../transactions/TransactionRowView';
+
+import type { HomeInsight } from '@/domain/insights';
 
 import type { HomeData } from './homeData';
 
@@ -131,63 +134,51 @@ export function HeroCard({
   );
 }
 
-/** "Buget lunar" card, or a CTA to set one. */
-export function BudgetCard({ data, onSetBudget }: { data: HomeData; onSetBudget: () => void }) {
+/**
+ * "Cheltuit din venituri": the month's income is the budget, expenses use it up. The bar and
+ * percentage move with every expense added.
+ */
+export function SpendingCard({ data }: { data: HomeData }) {
   const { colors } = useTheme();
-  const b = data.budget;
-  if (!b) {
-    return (
-      <Pressable accessibilityRole="button" onPress={onSetBudget}>
-        <Card style={{ gap: 4 }}>
-          <Text variant="sectionTitle" color="accent">
-            {t('home.setBudget')}
-          </Text>
-          <Text variant="caption" color="textMuted">
-            {t('home.setBudgetHint')}
-          </Text>
-        </Card>
-      </Pressable>
-    );
-  }
-  const barColor =
-    b.status === 'over' ? colors.expense : b.status === 'warning' ? colors.warning : colors.accent;
-  const spentLei = Math.floor(b.spent / 100) * 100;
+  const s = data.spending;
+  const over = s.left < 0;
+  const barColor = over ? colors.expense : s.ratio >= 0.85 ? colors.warning : colors.accent;
   return (
-    <Pressable accessibilityRole="button" onPress={onSetBudget}>
-      <Card style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Text variant="sectionTitle">{t('home.budget')}</Text>
-          <Text variant="bodyMedium" tabular color="textMuted">
-            <Text variant="bodyMedium" weight="700" tabular>
-              {formatMoney(spentLei, { currency: false })}
-            </Text>
-            {` / ${formatMoney(b.budget)}`}
+    <Card style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text variant="sectionTitle">{t('home.spentOfIncome')}</Text>
+        <Text variant="bodyMedium" tabular color="textMuted">
+          <Text variant="bodyMedium" weight="700" tabular>
+            {formatMoney(Math.round(s.spent / 100) * 100, { currency: false })}
           </Text>
-        </View>
-        <ProgressBar value={b.ratio} color={barColor} height={8} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text variant="captionMedium" weight="400" color="textMuted">
-            {t('home.budgetUsed', { percent: b.percent })}
-          </Text>
-          {b.remaining >= 0 ? (
-            <Text variant="captionMedium" weight="400" color="textMuted">
-              <Text variant="captionMedium" weight="700" color="incomeText" tabular>
-                {formatMoney(Math.floor(b.remaining / 100) * 100)}
-              </Text>{' '}
-              {data.daysLeft === 1 ? t('home.budgetLeftOne') : t('home.budgetLeft', { days: data.daysLeft })}
+          {` / ${formatMoney(Math.round(s.income / 100) * 100)}`}
+        </Text>
+      </View>
+      <ProgressBar value={Number.isFinite(s.ratio) ? s.ratio : 1} color={barColor} height={8} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text variant="captionMedium" weight="800" color={over ? 'expenseText' : 'text'}>
+          {s.percent === null ? t('home.noIncome') : t('home.spentPercent', { percent: s.percent })}
+        </Text>
+        {s.income > 0 ? (
+          over ? (
+            <Text variant="captionMedium" weight="700" color="expenseText" tabular>
+              {t('home.overIncome', { amount: formatMoney(-s.left) })}
             </Text>
           ) : (
-            <Text variant="captionMedium" weight="700" color="expenseText" tabular>
-              {formatMoney(-b.remaining)} {t('home.budgetOver')}
+            <Text variant="captionMedium" weight="400" color="textMuted">
+              <Text variant="captionMedium" weight="700" color="incomeText" tabular>
+                {formatMoney(Math.floor(s.left / 100) * 100)}
+              </Text>{' '}
+              {t('home.leftOfIncome')}
             </Text>
-          )}
-        </View>
-      </Card>
-    </Pressable>
+          )
+        ) : null}
+      </View>
+    </Card>
   );
 }
 
-/** Three category tiles with a thin bar = share of the month's expenses. */
+/** Three category tiles; the bar and percentage are the share of the month's income. */
 export function TopCategories({ data }: { data: HomeData }) {
   const { tileColor } = useTheme();
   return (
@@ -217,7 +208,21 @@ export function TopCategories({ data }: { data: HomeData }) {
             <Text variant="bodyStrong" weight="700" tabular numberOfLines={1} adjustsFontSizeToFit>
               {formatMoney(c.amount)}
             </Text>
-            <ProgressBar value={c.share} color={c.color} height={4} />
+            <ProgressBar
+              value={c.ofIncome !== null ? c.ofIncome / 100 : c.share}
+              color={c.color}
+              height={4}
+            />
+            {c.ofIncome !== null ? (
+              <View>
+                <Text variant="bodyStrong" weight="800" tabular>
+                  {`${c.ofIncome}%`}
+                </Text>
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {t('home.ofIncome')}
+                </Text>
+              </View>
+            ) : null}
           </Card>
         </Pressable>
       ))}
@@ -225,30 +230,87 @@ export function TopCategories({ data }: { data: HomeData }) {
   );
 }
 
-/** One-sentence comparison with last month (hidden when there is not enough data). */
-export function InsightCard({ data }: { data: HomeData }) {
+function insightText(i: HomeInsight): string {
+  switch (i.kind) {
+    case 'pace':
+      return t(i.direction === 'less' ? 'insight.paceLess' : 'insight.paceMore', {
+        percent: i.percent,
+        amount: formatMoney(i.spent),
+      });
+    case 'category':
+      return t(i.direction === 'less' ? 'home.insightLess' : 'home.insightMore', {
+        percent: i.percent,
+        category: i.name.toLowerCase(),
+      });
+    case 'categoryNone':
+      return t('insight.none', { category: i.name.toLowerCase(), amount: formatMoney(i.previous) });
+    case 'saved':
+      return t('insight.saved', { percent: i.percent, amount: formatMoney(i.amount) });
+    case 'overspent':
+      return t('insight.overspent', { amount: formatMoney(i.amount) });
+    case 'biggest':
+      return t('insight.biggest', { title: i.title, amount: formatMoney(i.amount) });
+    case 'daily':
+      return t('insight.daily', { amount: formatMoney(i.perDay) });
+  }
+}
+
+/** Swipeable insight cards (at least three when the month has expenses), with page dots. */
+export function InsightsCarousel({ data }: { data: HomeData }) {
   const { colors } = useTheme();
-  if (!data.insight) return null;
-  const { percent, direction, name } = data.insight;
-  const text = t(direction === 'less' ? 'home.insightLess' : 'home.insightMore', {
-    percent,
-    category: name.toLowerCase(),
-  });
+  const [width, setWidth] = useState(0);
+  const [page, setPage] = useState(0);
+  if (data.insights.length === 0) return null;
+  const cardWidth = Math.max(0, width - 28);
   return (
-    <View
-      accessible
-      accessibilityLabel={text}
-      style={{
-        flexDirection: 'row',
-        gap: spacing.md,
-        padding: spacing.lg,
-        borderRadius: radius.card,
-        backgroundColor: colors.accentSoft2,
-      }}>
-      <Sparkles size={20} color={colors.accent} strokeWidth={2} />
-      <Text variant="body" color="textBody" style={{ flex: 1, lineHeight: 20 }}>
-        {text}
-      </Text>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: spacing.sm }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardWidth + spacing.sm}
+        decelerationRate="fast"
+        onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / (cardWidth + spacing.sm)))}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ gap: spacing.sm }}>
+        {data.insights.map((insight, i) => {
+          const text = insightText(insight);
+          return (
+            <View
+              key={i}
+              accessible
+              accessibilityLabel={text}
+              style={{
+                width: cardWidth,
+                minHeight: 84,
+                flexDirection: 'row',
+                gap: spacing.md,
+                padding: spacing.lg,
+                borderRadius: radius.card,
+                backgroundColor: colors.accentSoft2,
+              }}>
+              <Sparkles size={20} color={colors.accent} strokeWidth={2} />
+              <Text variant="body" color="textBody" style={{ flex: 1, lineHeight: 20 }}>
+                {text}
+              </Text>
+            </View>
+          );
+        })}
+      </ScrollView>
+      {data.insights.length > 1 ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+          {data.insights.map((_, i) => (
+            <View
+              key={i}
+              style={{
+                width: i === page ? 16 : 6,
+                height: 6,
+                borderRadius: 3,
+                backgroundColor: i === page ? colors.accent : colors.borderStrong,
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

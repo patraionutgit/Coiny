@@ -20,7 +20,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
-import { BudgetCard, HeroCard, InsightCard, RecentCard, TopCategories } from './HomeCards';
+import { HeroCard, InsightsCarousel, RecentCard, SpendingCard, TopCategories } from './HomeCards';
 import { NO_FILTER } from '@/domain/search';
 import { useTxnFilter } from '@/features/transactions/filterStore';
 
@@ -97,17 +97,14 @@ export function HomeScreen() {
             router.navigate('/transactions');
           }}
         />
-        <BudgetCard
-          data={data}
-          onSetBudget={() => (data.budget ? router.push('/budgets') : setSheet('budget'))}
-        />
+        <SpendingCard data={data} />
       </View>
       {data.top.length > 0 ? (
         <>
           <SectionHeader title={t('home.topCategories')} />
           <TopCategories data={data} />
           <View style={{ height: spacing.lg }} />
-          <InsightCard data={data} />
+          <InsightsCarousel data={data} />
           <SectionHeader
             title={t('home.recent')}
             actionLabel={t('home.seeAll')}

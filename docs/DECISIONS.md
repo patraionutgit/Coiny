@@ -310,3 +310,15 @@ Newest at the bottom of each section.
   14-colour palette (golden-angle hues beyond that). Colours are checked on every start and after
   an import/edit; the first category keeps its colour, a look-alike later one moves to a free
   colour. Picking a colour in Categorii keeps it and moves the other category instead.
+
+## Acasă: spending vs income, income shares, insights carousel (2026-11-27)
+
+- The "Buget lunar" card on Acasă is replaced by **Cheltuit din venituri**: the month's income
+  (all accounts, up to today) is the budget, expenses use it up; bar, bold percentage and
+  "X lei rămași" (or "peste venituri"). It moves with every expense. Budgets still live in
+  Setări → Bugete.
+- **Top categorii** show each category's share of the month's income (bold %, "din venituri").
+- **Insights** are a swipeable carousel with page dots: spending pace versus last month up to the
+  same day, the three biggest category changes ("nu ai cheltuit nimic pe X" instead of "100% mai
+  puțin"), what is left of the income, the month's largest expense and the daily average. With
+  any expense there are at least three.

@@ -1,13 +1,13 @@
 import type { AppDb } from '@/db/types';
-import { addDays, datePart, nowLocal } from '@/domain/dates';
-import { biggestChange } from '@/domain/insights';
+import { addDays, datePart, diffDays, nowLocal } from '@/domain/dates';
+import { buildInsights } from '@/domain/insights';
 import { addMonths, daysLeft, monthRange, type MonthKey } from '@/domain/periods';
 import type { View } from '@/domain/transfers';
 import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
 import { budgetStatusFor } from '@/repositories/budgets';
 import { getSettings } from '@/repositories/settings';
-import { accountPeriodFlows, categoryTotals, periodSummary } from '@/repositories/stats';
-import { listTransactions } from '@/repositories/transactions';
+import { accountPeriodFlows, categoryTotals, kindTotal, periodSummary } from '@/repositories/stats';
+import { listTransactions, rowTitle } from '@/repositories/transactions';
 
 /**
  * Everything Acasă shows for a month, read in one go.
@@ -45,6 +45,24 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     ? { moneyIn: summary.income, moneyOut: summary.expenses }
     : accountPeriodFlows(db, range, viewed.id);
 
+  // Spending against income (all accounts), for the "Cheltuit din venituri" card, the
+  // categories' share of income and the insights.
+  const income = kindTotal(db, range, 'income');
+  const days = Math.max(1, diffDays(range.start, range.end));
+  const previousToDate = kindTotal(
+    db,
+    {
+      start: previous.start,
+      end: addDays(previous.start, days) < previous.end ? addDays(previous.start, days) : previous.end,
+    },
+    'expense',
+  );
+  const overview: View = { kind: 'overview', perspectiveAccountId: primary?.id ?? '' };
+  const biggest = listTransactions(db, { range, view: overview })
+    .filter((t) => t.type === 'expense')
+    .sort((a, b) => b.amount - a.amount)[0];
+  const previousTotals = categoryTotals(db, previous, 'expense');
+
   return {
     name: settings.profileName,
     accounts,
@@ -60,9 +78,30 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     month,
     flows,
     budget: budgetStatusFor(db, range, null),
+    /** Expenses as a share of income ("bugetul" is what came in this month). */
+    spending: {
+      income,
+      spent: expensesTotal,
+      ratio: income > 0 ? expensesTotal / income : expensesTotal > 0 ? Infinity : 0,
+      percent: income > 0 ? Math.round((expensesTotal * 100) / income) : null,
+      left: income - expensesTotal,
+    },
     daysLeft: daysLeft(fullMonth, today),
-    top: totals.slice(0, 3).map((c) => ({ ...c, share: expensesTotal > 0 ? c.amount / expensesTotal : 0 })),
-    insight: biggestChange(totals, categoryTotals(db, previous, 'expense')),
+    top: totals.slice(0, 3).map((c) => ({
+      ...c,
+      share: expensesTotal > 0 ? c.amount / expensesTotal : 0,
+      /** Share of the month's income, whole percent (null without income). */
+      ofIncome: income > 0 ? Math.round((c.amount * 100) / income) : null,
+    })),
+    insights: buildInsights({
+      current: totals,
+      previous: previousTotals,
+      spent: expensesTotal,
+      previousToDate,
+      income,
+      biggest: biggest ? { title: rowTitle(biggest), amount: biggest.amount } : null,
+      days,
+    }),
     recent: listTransactions(db, { range, view }).slice(0, 4),
   };
 }

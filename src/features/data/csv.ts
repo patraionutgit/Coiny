@@ -12,6 +12,7 @@ export type CsvRow = {
   subcategory: string | null;
   vendor: string | null;
   note: string | null;
+  fee?: number;
 };
 
 const HEADER = [
@@ -26,6 +27,7 @@ const HEADER = [
   'subcategorie',
   'vanzator',
   'nota',
+  'comision',
 ];
 const TYPE_LABEL = { expense: 'cheltuiala', income: 'venit', transfer: 'transfer' } as const;
 
@@ -55,6 +57,9 @@ export function buildCsv(rows: readonly CsvRow[]): string {
         r.subcategory,
         r.vendor,
         r.note,
+        r.type === 'transfer' && r.fee
+          ? formatMoney(r.fee, { currency: false, sign: 'none', decimals: 'always' }).replace(/\./g, '')
+          : '',
       ]
         .map((v) => field(v))
         .join(';'),

@@ -301,6 +301,7 @@ export function listForExport(db: AppDb) {
         subcategory: parent ? (category?.name ?? null) : null,
         vendor: t.vendorId ? (vendorById.get(t.vendorId) ?? null) : null,
         note: t.note,
+        fee: t.fee,
       };
     });
 }

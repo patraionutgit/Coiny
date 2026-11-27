@@ -24,7 +24,7 @@ import { useToast } from '@/ui/Toast';
 import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
-import { NotMoneyManagerFile, pickMoneyManagerFile } from './importMoneyManager';
+import { NotMoneyManagerFile, pickImportFile, type ImportSource } from './importMoneyManager';
 
 /** "29 mai 2026" */
 const longDate = (date: LocalDate) => {
@@ -61,7 +61,7 @@ export function ImportScreen() {
   const { colors } = useTheme();
   const toast = useToast();
   const today = datePart(nowLocal());
-  const [file, setFile] = useState<{ name: string; parsed: ParsedImport } | null>(null);
+  const [file, setFile] = useState<{ name: string; source: ImportSource; parsed: ParsedImport } | null>(null);
   const [mapping, setMapping] = useState<AccountMapping>({});
   const [replaceCategories, setReplaceCategories] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -72,15 +72,17 @@ export function ImportScreen() {
 
   const pick = async () => {
     try {
-      const picked = await pickMoneyManagerFile();
+      const picked = await pickImportFile();
       if (!picked) return;
       const suggested = planImport(db, picked.parsed.transactions, today);
       setMapping(Object.fromEntries(suggested.accounts.map((a) => [a.name, a.suggested])));
       setFile(picked);
+      // Money Manager brings its own category list; a Coiny CSV keeps the current one.
+      setReplaceCategories(picked.source === 'moneyManager');
       setResult(null);
     } catch (e) {
       toast({
-        message: e instanceof NotMoneyManagerFile ? t('import.notMoneyManager') : t('settings.actionFailed'),
+        message: e instanceof NotMoneyManagerFile ? t('import.notSupported') : t('settings.actionFailed'),
       });
     }
   };
@@ -159,7 +161,13 @@ export function ImportScreen() {
               </Text>
               <Text variant="sectionTitle">{t('import.summary', { count: plan.count })}</Text>
               <Text color="textBody">
-                {t('import.split', { expenses: plan.expenses, incomes: plan.incomes })}
+                {plan.transfers
+                  ? t('import.splitTransfers', {
+                      expenses: plan.expenses,
+                      incomes: plan.incomes,
+                      transfers: plan.transfers,
+                    })
+                  : t('import.split', { expenses: plan.expenses, incomes: plan.incomes })}
               </Text>
               {plan.first && plan.last ? (
                 <Text color="textBody">

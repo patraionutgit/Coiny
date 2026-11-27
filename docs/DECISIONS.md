@@ -266,3 +266,20 @@ Newest at the bottom of each section.
 - **Settings icon** (⚙) replaces the initials on Acasă.
 - **Vezi tot** opens Tranzacții in the Listă view without filters; the view (Listă / Calendar /
   Lunar) is shared state so other screens can choose it.
+
+## CSV import (2026-11-27)
+
+- **Setări → Date → Import CSV** (next to Export CSV) opens the same Import screen as the Money
+  Manager import; the file type is detected (an .xlsx starts with "PK", anything else is read as
+  Coiny's CSV).
+- The CSV is the export's format: BOM, `;` (or `,` after a re-save in Excel), comma decimals,
+  columns `data;ora;tip;suma;moneda;cont;cont_destinatie;categorie;subcategorie;vanzator;nota`.
+  Expenses, incomes and **transfers** are imported; vendors are restored; categories are matched
+  by name (new ones get 📦).
+- The export gained a last column **`comision`** (transfer fee) so export → import is lossless;
+  files without it still import (fee 0).
+- Accounts in the file are matched by name (source and destination), unknown ones map to a new
+  account or a chosen one. Duplicates are skipped, so restoring a CSV twice is safe.
+- "Folosește categoriile din fișier" defaults to off for a CSV (on for Money Manager).
+- A round-trip test exports the demo data, imports it into an empty install and compares every
+  row (time, type, amount, accounts, category, vendor, note, fee).

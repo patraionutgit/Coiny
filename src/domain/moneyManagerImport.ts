@@ -49,13 +49,20 @@ export function parseSheetRows(sheetXml: string, shared: readonly string[]): Rec
 
 export type ImportedCategory = { emoji: string; name: string };
 
+/** One row to import (from the Money Manager export or Coiny's own CSV). */
 export type ImportedTransaction = {
   occurredAt: LocalDateTime;
-  type: 'expense' | 'income';
+  type: 'expense' | 'income' | 'transfer';
   amount: Bani;
   account: string;
-  category: ImportedCategory;
+  /** Transfers only: the destination account's name. */
+  toAccount?: string | null;
+  /** Transfers only. */
+  fee?: Bani;
+  /** null for transfers. */
+  category: ImportedCategory | null;
   subcategory: string | null;
+  vendor?: string | null;
   note: string | null;
 };
 

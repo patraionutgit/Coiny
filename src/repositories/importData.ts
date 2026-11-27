@@ -3,7 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { accounts, categories, recurringRules, transactions, type CategoryKind } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import type { LocalDate } from '@/domain/dates';
-import type { ImportedTransaction } from '@/domain/moneyManagerImport';
+import type { ImportedCategory, ImportedTransaction } from '@/domain/moneyManagerImport';
 import { normalizeName } from '@/domain/vendors';
 import { nowUtc } from '@/utils/id';
 
@@ -32,6 +32,7 @@ export type ImportPlan = {
   count: number;
   expenses: number;
   incomes: number;
+  transfers: number;
   first: LocalDate | null;
   last: LocalDate | null;
   /** Dated after today (e.g. future installments the old app had already written). */
@@ -49,17 +50,26 @@ function liveCategories(db: AppDb) {
   return db.select().from(categories).where(isNull(categories.deletedAt)).all();
 }
 
+type CategorizedRow = ImportedTransaction & { type: 'expense' | 'income'; category: ImportedCategory };
+
+/** Expenses and incomes (transfers have no category). */
+const categorized = (rows: readonly ImportedTransaction[]) =>
+  rows.filter((r): r is CategorizedRow => r.type !== 'transfer' && r.category !== null);
+
+/** Every account a row names (source, and destination for transfers). */
+const accountNames = (r: ImportedTransaction) => (r.toAccount ? [r.account, r.toAccount] : [r.account]);
+
 /** What an import of `rows` would do, for the preview. */
 export function planImport(db: AppDb, rows: readonly ImportedTransaction[], today: LocalDate): ImportPlan {
   const existingAccounts = listAccountsWithBalances(db);
   const counts = new Map<string, number>();
-  for (const r of rows) counts.set(r.account, (counts.get(r.account) ?? 0) + 1);
+  for (const r of rows) for (const name of accountNames(r)) counts.set(name, (counts.get(name) ?? 0) + 1);
 
   const cats = liveCategories(db);
   const mainByKey = new Map(cats.filter((c) => !c.parentId).map((c) => [key(c.kind, c.name, null), c]));
   const subKeys = new Set(cats.filter((c) => c.parentId).map((c) => key(c.kind, c.name, c.parentId)));
   const newCats = new Set<string>();
-  for (const r of rows) {
+  for (const r of categorized(rows)) {
     const main = mainByKey.get(key(r.type, r.category.name, null));
     if (!main) newCats.add(key(r.type, r.category.name, null));
     if (r.subcategory) {
@@ -75,6 +85,7 @@ export function planImport(db: AppDb, rows: readonly ImportedTransaction[], toda
     count: rows.length,
     expenses: rows.filter((r) => r.type === 'expense').length,
     incomes: rows.filter((r) => r.type === 'income').length,
+    transfers: rows.filter((r) => r.type === 'transfer').length,
     first: dates[0] ?? null,
     last: dates.at(-1) ?? null,
     future: dates.filter((d) => d > today).length,
@@ -127,7 +138,7 @@ export function runImport(
     // Accounts.
     const bankGroup = listGroups(tx).find((g) => g.type === 'bank') ?? listGroups(tx)[0];
     const accountIds = new Map<string, string>();
-    for (const name of new Set(rows.map((r) => r.account))) {
+    for (const name of new Set(rows.flatMap(accountNames))) {
       const mapped = options.accountMapping[name];
       if (mapped) accountIds.set(name, mapped);
       else if (bankGroup) {
@@ -143,9 +154,12 @@ export function runImport(
     const cats = liveCategories(tx);
     const byKey = new Map(cats.map((c) => [key(c.kind, c.name, c.parentId), c.id]));
     const usage = new Map<string, number>();
-    for (const r of rows)
+    const withCategory = categorized(rows);
+    for (const r of withCategory)
       usage.set(key(r.type, r.category.name, null), (usage.get(key(r.type, r.category.name, null)) ?? 0) + 1);
-    const mains = [...new Map(rows.map((r) => [key(r.type, r.category.name, null), r])).values()].sort(
+    const mains = [
+      ...new Map(withCategory.map((r) => [key(r.type, r.category.name, null), r])).values(),
+    ].sort(
       (a, b) =>
         (usage.get(key(b.type, b.category.name, null)) ?? 0) -
         (usage.get(key(a.type, a.category.name, null)) ?? 0),
@@ -174,7 +188,7 @@ export function runImport(
       used.add(id);
     });
     const parentColors = new Map(liveCategories(tx).map((c) => [c.id, c]));
-    const subId = (r: ImportedTransaction, parentId: string): string => {
+    const subId = (r: CategorizedRow, parentId: string): string => {
       const k = key(r.type, r.subcategory ?? '', parentId);
       let id = byKey.get(k);
       if (!id) {
@@ -201,28 +215,62 @@ export function runImport(
         .from(transactions)
         .where(isNull(transactions.deletedAt))
         .all()
-        .map((t) => [t.occurredAt, t.type, t.amount, t.accountId, t.categoryId, t.note ?? ''].join('|')),
+        .map((t) =>
+          [
+            t.occurredAt,
+            t.type,
+            t.amount,
+            t.accountId,
+            t.toAccountId ?? '',
+            t.categoryId ?? '',
+            t.note ?? '',
+          ].join('|'),
+        ),
     );
-    for (const r of rows) {
-      const accountId = accountIds.get(r.account);
-      const parentId = byKey.get(key(r.type, r.category.name, null));
-      if (!accountId || !parentId) continue;
-      const categoryId = r.subcategory ? subId(r, parentId) : parentId;
-      const fingerprint = [r.occurredAt, r.type, r.amount, accountId, categoryId, r.note ?? ''].join('|');
+    const add = (fingerprint: string, insert: () => void) => {
       if (existing.has(fingerprint)) {
         result.duplicates++;
-        continue;
+        return;
       }
       existing.add(fingerprint);
-      insertTransaction(tx, {
-        type: r.type,
-        amount: r.amount,
-        accountId,
-        categoryId,
-        note: r.note,
-        occurredAt: r.occurredAt,
-      });
+      insert();
       result.imported++;
+    };
+    for (const r of rows) {
+      const accountId = accountIds.get(r.account);
+      if (!accountId) continue;
+      if (r.type === 'transfer') {
+        const toAccountId = r.toAccount ? accountIds.get(r.toAccount) : undefined;
+        if (!toAccountId || toAccountId === accountId) continue;
+        add([r.occurredAt, r.type, r.amount, accountId, toAccountId, '', r.note ?? ''].join('|'), () =>
+          insertTransaction(tx, {
+            type: 'transfer',
+            amount: r.amount,
+            accountId,
+            toAccountId,
+            fee: r.fee ?? 0,
+            note: r.note,
+            occurredAt: r.occurredAt,
+          }),
+        );
+        continue;
+      }
+      if (!r.category) continue;
+      const row = r as CategorizedRow;
+      const parentId = byKey.get(key(row.type, row.category.name, null));
+      if (!parentId) continue;
+      const categoryId = row.subcategory ? subId(row, parentId) : parentId;
+      add([r.occurredAt, r.type, r.amount, accountId, '', categoryId, r.note ?? ''].join('|'), () =>
+        insertTransaction(tx, {
+          type: row.type,
+          amount: r.amount,
+          accountId,
+          categoryId,
+          vendorName: r.vendor ?? null,
+          note: r.note,
+          occurredAt: r.occurredAt,
+        }),
+      );
     }
 
     // Make the list match the file: archive what neither the file nor the user's own

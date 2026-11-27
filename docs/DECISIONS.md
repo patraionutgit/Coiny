@@ -357,3 +357,11 @@ Newest at the bottom of each section.
   edit sheet or the long-press menu, asks: **Doar aceasta** (just this one) or **Și următoarele**
   (this one and every later one; the series stops). Both can be undone from the toast (undo of
   "Și următoarele" restores the rows and the series).
+
+## Month navigation (2026-11-27)
+
+- On Tranzacții, a horizontal swipe across the screen changes the month: right to left → next,
+  left to right → previous (Lunar: by a year). Only clearly horizontal swipes count, so the list
+  still scrolls normally; the arrows next to the month stay.
+- Tapping the **Acasă** tab always returns to the current month (the month is shared by Acasă,
+  Tranzacții and Statistici).

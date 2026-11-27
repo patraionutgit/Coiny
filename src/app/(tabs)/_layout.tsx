@@ -1,7 +1,8 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
-import { useDbQuery } from '@/db/DatabaseProvider';
+import { db, useDbQuery } from '@/db/DatabaseProvider';
+import { usePeriod } from '@/features/period/store';
 import { listAccountsWithBalances } from '@/repositories/accounts';
 import { getSettings } from '@/repositories/settings';
 import { BottomNav } from '@/ui/BottomNav';
@@ -16,7 +17,15 @@ export default function TabsLayout() {
   if (needsOnboarding) return <Redirect href="/onboarding" />;
   return (
     <Tabs
-      tabBar={(props) => <BottomNav {...props} />}
+      tabBar={(props) => (
+        <BottomNav
+          {...props}
+          onTabPress={(name) => {
+            // Tapping Acasă always brings it back to the current month.
+            if (name === 'index') usePeriod.getState().resetToToday(getSettings(db).monthStartDay);
+          }}
+        />
+      )}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="transactions" />

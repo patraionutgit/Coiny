@@ -19,7 +19,15 @@ const tabs: Record<string, { label: StringKey; icon: LucideIcon }> = {
 const FAB_SIZE = 58;
 
 /** Bottom navigation: Acasă, Tranzacții, raised +, Statistici, Conturi. */
-export function BottomNav({ state, navigateToTab, insets }: BottomTabBarProps) {
+export function BottomNav({
+  state,
+  navigateToTab,
+  insets,
+  onTabPress,
+}: BottomTabBarProps & {
+  /** Called before switching, with the tab name (Acasă resets to the current month). */
+  onTabPress?: (name: string) => void;
+}) {
   const { colors } = useTheme();
 
   const items = state.routes.map((route, index) => {
@@ -34,7 +42,10 @@ export function BottomNav({ state, navigateToTab, insets }: BottomTabBarProps) {
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
         accessibilityLabel={t(tab.label)}
-        onPress={() => navigateToTab(route.key)}
+        onPress={() => {
+          onTabPress?.(route.name);
+          navigateToTab(route.key);
+        }}
         style={{ width: 64, minHeight: sizes.touchTarget, alignItems: 'center', gap: 4 }}>
         <Icon size={24} strokeWidth={2} color={color} />
         <Text variant="tabLabel" style={{ color }} numberOfLines={1} maxFontSizeMultiplier={1.3}>

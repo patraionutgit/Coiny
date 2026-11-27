@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -6,7 +6,6 @@ import { combine, datePart, nowLocal, parseLocalDate, timePart, type LocalDateTi
 import { formatMoney } from '@/domain/money';
 import { t } from '@/i18n';
 import type { AccountWithBalance } from '@/repositories/accounts';
-import { IconButton } from '@/ui/IconButton';
 import { MonthCalendar } from '@/ui/MonthCalendar';
 import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
@@ -123,40 +122,6 @@ export function AccountPickerSheet({
   );
 }
 
-type StepperProps = {
-  label: string;
-  value: number;
-  max: number;
-  step: number;
-  onChange: (value: number) => void;
-};
-
-function Stepper({ label, value, max, step, onChange }: StepperProps) {
-  const wrap = (v: number) => ((v % (max + 1)) + max + 1) % (max + 1);
-  return (
-    <View style={{ alignItems: 'center', gap: 2 }}>
-      <IconButton
-        icon={Plus}
-        label={t('add.increase', { what: label })}
-        onPress={() => onChange(wrap(value + step))}
-      />
-      <Text
-        tabular
-        weight="700"
-        style={{ fontSize: 32 }}
-        accessibilityLabel={`${label} ${value}`}
-        maxFontSizeMultiplier={1.3}>
-        {String(value).padStart(2, '0')}
-      </Text>
-      <IconButton
-        icon={Minus}
-        label={t('add.decrease', { what: label })}
-        onPress={() => onChange(wrap(value - step))}
-      />
-    </View>
-  );
-}
-
 type DateProps = {
   visible: boolean;
   value: LocalDateTime;
@@ -164,16 +129,13 @@ type DateProps = {
   onClose: () => void;
 };
 
-/** Date (month calendar) and time (hour/minute steppers) for a transaction. */
+/** Day of a transaction (month calendar). The time is kept as it was but not shown. */
 export function DateTimeSheet({ visible, value, onChange, onClose }: DateProps) {
   const { colors } = useTheme();
   const date = datePart(value);
-  const [hh = 0, mm = 0] = timePart(value).split(':').map(Number);
   const { year, month } = parseLocalDate(date);
   const [shownMonth, setShownMonth] = useState({ year, month });
   const today = datePart(nowLocal());
-  const setTime = (h: number, m: number) =>
-    onChange(combine(date, `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`));
 
   return (
     <Sheet visible={visible} onClose={onClose} title={t('add.dateTitle')}>
@@ -184,20 +146,6 @@ export function DateTimeSheet({ visible, value, onChange, onClose }: DateProps) 
         today={today}
         onSelect={(d) => onChange(combine(d, timePart(value)))}
       />
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: spacing.lg,
-          paddingVertical: spacing.sm,
-        }}>
-        <Stepper label={t('add.hour')} value={hh} max={23} step={1} onChange={(h) => setTime(h, mm)} />
-        <Text weight="700" style={{ fontSize: 32 }}>
-          :
-        </Text>
-        <Stepper label={t('add.minute')} value={mm} max={59} step={5} onChange={(m) => setTime(hh, m)} />
-      </View>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"

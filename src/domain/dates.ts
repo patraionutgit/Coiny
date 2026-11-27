@@ -106,14 +106,18 @@ export function formatDayHeader(date: LocalDate): string {
   return `${WEEKDAYS[weekday(date)]}, ${day} ${monthShort(month)}`;
 }
 
-/** "Azi, 19:00" / "Ieri, 20:15" / "Mâine, 09:00" / "24 nov, 18:10" relative to `today`. */
+/**
+ * "Azi" / "Ieri" / "Mâine" / "24 nov" relative to `today` (the time is kept for ordering but
+ * not shown anywhere).
+ */
 export function formatRelative(dateTime: LocalDateTime, today: LocalDate): string {
   const date = datePart(dateTime);
-  const time = timePart(dateTime);
   const delta = diffDays(today, date);
-  if (delta === 0) return `Azi, ${time}`;
-  if (delta === -1) return `Ieri, ${time}`;
-  if (delta === 1) return `Mâine, ${time}`;
-  const { month, day } = parseLocalDate(date);
-  return `${day} ${monthShort(month)}, ${time}`;
+  if (delta === 0) return 'Azi';
+  if (delta === -1) return 'Ieri';
+  if (delta === 1) return 'Mâine';
+  const { month, day, year } = parseLocalDate(date);
+  return year === parseLocalDate(today).year
+    ? `${day} ${monthShort(month)}`
+    : `${day} ${monthShort(month)} ${year}`;
 }

@@ -20,7 +20,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
-import { HeroCard, InsightsCarousel, RecentCard, SpendingCard, TopCategories } from './HomeCards';
+import { HeroCard, InsightsCarousel, RecentCard, TopCategories } from './HomeCards';
 import { NO_FILTER } from '@/domain/search';
 import { useTxnFilter } from '@/features/transactions/filterStore';
 
@@ -97,7 +97,6 @@ export function HomeScreen() {
             router.navigate('/transactions');
           }}
         />
-        <SpendingCard data={data} />
       </View>
       {data.top.length > 0 ? (
         <>

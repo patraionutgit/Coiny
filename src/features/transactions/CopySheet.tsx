@@ -5,15 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
-import {
-  addDays,
-  datePart,
-  formatDayHeader,
-  nowLocal,
-  parseLocalDate,
-  timePart,
-  type LocalDate,
-} from '@/domain/dates';
+import { addDays, datePart, formatDayHeader, nowLocal, parseLocalDate, type LocalDate } from '@/domain/dates';
 import { t } from '@/i18n';
 import { monthOf } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
@@ -124,7 +116,7 @@ export function CopySheet({ id }: { id: string }) {
             <RowText
               item={item}
               subtitle={t('copy.original', {
-                when: `${formatDayHeader(originalDay)} · ${item.accountName} · ${timePart(item.occurredAt)}`,
+                when: `${formatDayHeader(originalDay)} · ${item.accountName}`,
               })}
             />
             <RowAmount item={item} />

@@ -322,3 +322,13 @@ Newest at the bottom of each section.
   same day, the three biggest category changes ("nu ai cheltuit nimic pe X" instead of "100% mai
   puțin"), what is left of the income, the month's largest expense and the daily average. With
   any expense there are at least three.
+
+## Hero bar and no times (2026-11-27)
+
+- The separate "Cheltuit din venituri" card is folded into the Acasă hero: a bar under Venituri /
+  Cheltuieli with "X% cheltuit" on the right. The bar is **green below 85%, orange from 85% to
+  99%, red from 100%**.
+- **No times in the UI:** rows, recent transactions, the copy sheet and the date pills show only
+  the day ("Azi", "Ieri", "24 nov", "24 dec 2025" for another year); the date sheet ("Data") has
+  no hour/minute steppers. The time is still stored (new transactions keep the current time) so
+  same-day rows stay in the order they were added, and the CSV export keeps its `ora` column.

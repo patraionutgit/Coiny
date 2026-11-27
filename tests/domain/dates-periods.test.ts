@@ -27,10 +27,11 @@ describe('dates', () => {
   });
 
   it('formats relative dates', () => {
-    expect(formatRelative('2026-11-26T19:00', '2026-11-26')).toBe('Azi, 19:00');
-    expect(formatRelative('2026-11-25T20:15', '2026-11-26')).toBe('Ieri, 20:15');
-    expect(formatRelative('2026-11-27T09:00', '2026-11-26')).toBe('Mâine, 09:00');
-    expect(formatRelative('2026-11-24T18:10', '2026-11-26')).toBe('24 nov, 18:10');
+    expect(formatRelative('2026-11-26T19:00', '2026-11-26')).toBe('Azi');
+    expect(formatRelative('2026-11-25T20:15', '2026-11-26')).toBe('Ieri');
+    expect(formatRelative('2026-11-27T09:00', '2026-11-26')).toBe('Mâine');
+    expect(formatRelative('2026-11-24T18:10', '2026-11-26')).toBe('24 nov');
+    expect(formatRelative('2025-12-24T18:10', '2026-11-26')).toBe('24 dec 2025');
   });
 
   it('adds and diffs days across months and years', () => {

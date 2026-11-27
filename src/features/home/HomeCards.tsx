@@ -129,52 +129,41 @@ export function HeroCard({
           {tile(data.onPrimary ? t('summary.income') : t('home.moneyIn'), data.flows.moneyIn, true)}
           {tile(data.onPrimary ? t('summary.expenses') : t('home.moneyOut'), data.flows.moneyOut, false)}
         </View>
+        <SpentOfIncome data={data} />
       </View>
     </Pressable>
   );
 }
 
-/**
- * "Cheltuit din venituri": the month's income is the budget, expenses use it up. The bar and
- * percentage move with every expense added.
- */
-export function SpendingCard({ data }: { data: HomeData }) {
+/** Inside the hero: how much of the month's income is spent (the income is the budget). */
+function SpentOfIncome({ data }: { data: HomeData }) {
   const { colors } = useTheme();
   const s = data.spending;
+  if (s.income === 0 && s.spent === 0) return null;
   const over = s.left < 0;
-  const barColor = over ? colors.expense : s.ratio >= 0.85 ? colors.warning : colors.accent;
+  // Green up to 85%, orange up to 99%, red from 100%.
+  const barColor = s.ratio >= 1 ? colors.expense : s.ratio >= 0.85 ? colors.warning : colors.income;
+  const label = s.percent === null ? t('home.noIncome') : t('home.spentPercent', { percent: s.percent });
   return (
-    <Card style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Text variant="sectionTitle">{t('home.spentOfIncome')}</Text>
-        <Text variant="bodyMedium" tabular color="textMuted">
-          <Text variant="bodyMedium" weight="700" tabular>
-            {formatMoney(Math.round(s.spent / 100) * 100, { currency: false })}
-          </Text>
-          {` / ${formatMoney(Math.round(s.income / 100) * 100)}`}
-        </Text>
+    <View
+      accessible
+      accessibilityLabel={`${label}. ${over ? t('home.overIncome', { amount: formatMoney(-s.left) }) : `${formatMoney(s.left)} ${t('home.leftOfIncome')}`}`}
+      style={{ gap: spacing.sm }}>
+      <View
+        style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+        <View
+          style={{
+            width: `${Math.min(100, Number.isFinite(s.ratio) ? s.ratio * 100 : 100)}%`,
+            height: '100%',
+            borderRadius: 4,
+            backgroundColor: barColor,
+          }}
+        />
       </View>
-      <ProgressBar value={Number.isFinite(s.ratio) ? s.ratio : 1} color={barColor} height={8} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text variant="captionMedium" weight="800" color={over ? 'expenseText' : 'text'}>
-          {s.percent === null ? t('home.noIncome') : t('home.spentPercent', { percent: s.percent })}
-        </Text>
-        {s.income > 0 ? (
-          over ? (
-            <Text variant="captionMedium" weight="700" color="expenseText" tabular>
-              {t('home.overIncome', { amount: formatMoney(-s.left) })}
-            </Text>
-          ) : (
-            <Text variant="captionMedium" weight="400" color="textMuted">
-              <Text variant="captionMedium" weight="700" color="incomeText" tabular>
-                {formatMoney(Math.floor(s.left / 100) * 100)}
-              </Text>{' '}
-              {t('home.leftOfIncome')}
-            </Text>
-          )
-        ) : null}
-      </View>
-    </Card>
+      <Text variant="captionMedium" weight="800" color="onAccent" style={{ alignSelf: 'flex-end' }}>
+        {label}
+      </Text>
+    </View>
   );
 }
 

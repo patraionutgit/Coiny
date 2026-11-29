@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ArrowLeft, Pencil } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
-import { useDbQuery } from '@/db/DatabaseProvider';
+import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { endOfDay } from '@/domain/creditCard';
 import { addDays } from '@/domain/dates';
 import { formatMoney, spokenMoney } from '@/domain/money';
@@ -56,6 +56,16 @@ export function AccountDetailScreen({ id }: { id: string }) {
     };
   });
 
+  // In the month picker: how each month ended for this account (in − out), null when empty.
+  const monthResults = (year: number) => {
+    const monthStart = monthStartOf(db);
+    const view = { kind: 'account' as const, accountId: id };
+    return Array.from({ length: 12 }, (_, i) => {
+      const s = periodSummary(db, monthRange({ year, month: i + 1 }, monthStart), view, true);
+      return s.income === 0 && s.expenses === 0 && s.transfersNet === 0 ? null : s.balance;
+    });
+  };
+
   if (!data) return <Screen title="" />;
   const { account, balance, summary, days, balanceAfter } = data;
 
@@ -89,7 +99,7 @@ export function AccountDetailScreen({ id }: { id: string }) {
           {formatMoney(balance)}
         </Text>
       </View>
-      <MonthSwitcher month={month} onShift={shift} onSelect={setMonth} />
+      <MonthSwitcher month={month} onShift={shift} onSelect={setMonth} results={monthResults} />
       <SummaryPills summary={summary} />
     </View>
   );

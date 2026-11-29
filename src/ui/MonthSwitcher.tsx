@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { addDays, formatMonthTitle, monthShort, parseLocalDate } from '@/domain/dates';
+import { formatMoney, spokenMoney, type Bani } from '@/domain/money';
 import type { DateRange, MonthKey } from '@/domain/periods';
 import { t } from '@/i18n';
 
@@ -22,6 +23,8 @@ type Props = {
   onSelect?: (month: MonthKey) => void;
   /** The month's days, shown under the title when it is not the calendar month ("29 dec – 17 feb"). */
   range?: DateRange;
+  /** Shown in the month picker: each month's result (see MonthPickerSheet). */
+  results?: (year: number) => (Bani | null)[];
 };
 
 /** "29 dec – 17 feb": first and last day of a month that does not follow the calendar. */
@@ -39,14 +42,18 @@ export function MonthPickerSheet({
   month,
   onSelect,
   onClose,
+  results,
 }: {
   visible: boolean;
   month: MonthKey;
   onSelect: (month: MonthKey) => void;
   onClose: () => void;
+  /** Each month's result for a year (12 values, null = nothing that month): green +, red −. */
+  results?: (year: number) => (Bani | null)[];
 }) {
   const { colors } = useTheme();
   const [year, setYear] = useState(month.year);
+  const values = results?.(year);
   const rows = [0, 1, 2, 3].map((r) => [1, 2, 3].map((c) => r * 3 + c));
   return (
     <Sheet visible={visible} onClose={onClose} title={t('month.choose')} centered>
@@ -72,12 +79,18 @@ export function MonthPickerSheet({
           <View key={row[0]} style={{ flexDirection: 'row', gap: spacing.sm }}>
             {row.map((m) => {
               const active = m === month.month && year === month.year;
+              const value = values?.[m - 1] ?? null;
+              const tone = value === null || value === 0 ? null : value > 0 ? 'income' : 'expense';
               return (
                 <Pressable
                   key={m}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={formatMonthTitle(year, m)}
+                  accessibilityLabel={
+                    value === null
+                      ? formatMonthTitle(year, m)
+                      : `${formatMonthTitle(year, m)}: ${spokenMoney(value)}`
+                  }
                   onPress={() => {
                     onSelect({ year, month: m });
                     onClose();
@@ -88,11 +101,39 @@ export function MonthPickerSheet({
                     borderRadius: radius.md,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: active ? colors.accent : colors.surfaceMuted,
+                    paddingHorizontal: 4,
+                    borderWidth: tone && !active ? 1 : 0,
+                    borderColor: tone === 'income' ? colors.income : colors.expense,
+                    backgroundColor: active
+                      ? colors.accent
+                      : tone === 'income'
+                        ? colors.incomeSoft
+                        : tone === 'expense'
+                          ? colors.expenseSoft
+                          : colors.surfaceMuted,
                   }}>
                   <Text variant="bodyStrong" color={active ? 'onAccent' : 'text'}>
                     {monthShort(m).charAt(0).toUpperCase() + monthShort(m).slice(1)}
                   </Text>
+                  {value !== null ? (
+                    <Text
+                      variant="caption"
+                      weight="700"
+                      tabular
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      color={
+                        active
+                          ? 'onAccent'
+                          : tone === 'income'
+                            ? 'incomeText'
+                            : tone === 'expense'
+                              ? 'expenseText'
+                              : 'textMuted'
+                      }>
+                      {formatMoney(Math.round(value / 100) * 100, { sign: 'always' })}
+                    </Text>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -104,7 +145,7 @@ export function MonthPickerSheet({
 }
 
 /** ‹ Noiembrie 2026 › ; with `onSelect`, the title opens the month picker. */
-export function MonthSwitcher({ month, onShift, compact, yearOnly, onSelect, range }: Props) {
+export function MonthSwitcher({ month, onShift, compact, yearOnly, onSelect, range, results }: Props) {
   const { colors } = useTheme();
   const [picking, setPicking] = useState(false);
   const step = yearOnly ? 12 : 1;
@@ -162,7 +203,13 @@ export function MonthSwitcher({ month, onShift, compact, yearOnly, onSelect, ran
         onPress={() => onShift(step)}
       />
       {onSelect && picking ? (
-        <MonthPickerSheet visible month={month} onSelect={onSelect} onClose={() => setPicking(false)} />
+        <MonthPickerSheet
+          visible
+          month={month}
+          onSelect={onSelect}
+          onClose={() => setPicking(false)}
+          results={results}
+        />
       ) : null}
     </View>
   );

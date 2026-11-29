@@ -1,10 +1,12 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { useEffect } from 'react';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { usePeriod } from '@/features/period/store';
 import { listAccountsWithBalances } from '@/repositories/accounts';
 import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { BottomNav } from '@/ui/BottomNav';
 import { useTheme } from '@/ui/theme';
 
@@ -14,6 +16,10 @@ export default function TabsLayout() {
   const needsOnboarding = useDbQuery(
     (d) => !getSettings(d).onboardingDone && listAccountsWithBalances(d).length === 0,
   );
+  // Start on the current month as the user cuts months (start day or salary day).
+  useEffect(() => {
+    usePeriod.getState().resetToToday(monthStartOf(db));
+  }, []);
   if (needsOnboarding) return <Redirect href="/onboarding" />;
   return (
     <Tabs
@@ -23,7 +29,7 @@ export default function TabsLayout() {
           onTabPress={(name) => {
             // Tapping Acasă or Tranzacții (also when already there) brings back the current month.
             if (name === 'index' || name === 'transactions')
-              usePeriod.getState().resetToToday(getSettings(db).monthStartDay);
+              usePeriod.getState().resetToToday(monthStartOf(db));
           }}
         />
       )}

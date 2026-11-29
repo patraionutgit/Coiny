@@ -19,7 +19,7 @@ import {
   type BudgetStatusWithCarry,
 } from '@/repositories/budgets';
 import { listCategoryTree } from '@/repositories/categories';
-import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { Card } from '@/ui/Card';
 import { ProgressBar } from '@/ui/charts';
 import { SwitchRow } from '@/ui/FormField';
@@ -133,13 +133,13 @@ export function BudgetsScreen() {
   const { month, shift, setMonth } = usePeriod();
   const today = datePart(nowLocal());
   const data = useDbQuery((d) => {
-    const range = monthRange(month, getSettings(d).monthStartDay);
+    const range = monthRange(month, monthStartOf(d));
     const tree = listCategoryTree(d, 'expense');
-    const categoryBudgets = listCategoryBudgets(d, range);
+    const categoryBudgets = listCategoryBudgets(d, range, monthStartOf(d));
     const withBudget = new Set(categoryBudgets.map((b) => b.categoryId));
     return {
       range,
-      overall: budgetStatusFor(d, range, null),
+      overall: budgetStatusFor(d, range, null, monthStartOf(d)),
       categories: categoryBudgets,
       available: tree.filter((c) => !withBudget.has(c.id)),
     };

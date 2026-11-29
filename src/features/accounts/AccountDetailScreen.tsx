@@ -10,7 +10,7 @@ import { monthRange } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { accountBalanceOf, getAccount } from '@/repositories/accounts';
-import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { periodSummary } from '@/repositories/stats';
 import { groupByDay, listTransactions, rowTitle } from '@/repositories/transactions';
 import { Card } from '@/ui/Card';
@@ -37,8 +37,7 @@ export function AccountDetailScreen({ id }: { id: string }) {
   const data = useDbQuery((d) => {
     const account = getAccount(d, id);
     if (!account) return null;
-    const settings = getSettings(d);
-    const range = monthRange(month, settings.monthStartDay);
+    const range = monthRange(month, monthStartOf(d));
     const view = { kind: 'account' as const, accountId: id };
     const items = listTransactions(d, { range, view });
     // Running balance, newest first: start from the balance at the end of the shown month.

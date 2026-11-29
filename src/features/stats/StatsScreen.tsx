@@ -19,6 +19,7 @@ import { addMonths, lastMonths, monthRange, weekRange, yearRange, type DateRange
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { categoryTotals, monthlyTotals } from '@/repositories/stats';
 import { Card } from '@/ui/Card';
 import { Chip } from '@/ui/Chip';
@@ -54,9 +55,10 @@ export function StatsScreen() {
   const [rangeOpen, setRangeOpen] = useState(false);
 
   const settings = useDbQuery((d) => getSettings(d));
+  const monthStart = useDbQuery((d) => monthStartOf(d));
   const range: DateRange =
     period === 'month'
-      ? monthRange(month, settings.monthStartDay)
+      ? monthRange(month, monthStart)
       : period === 'week'
         ? weekRange(anchor, settings.weekStart)
         : period === 'year'
@@ -71,7 +73,7 @@ export function StatsScreen() {
 
   const totals = useDbQuery((d) => categoryTotals(d, range, kind));
   const total = totals.reduce((s, c) => s + c.amount, 0);
-  const bars = useDbQuery((d) => monthlyTotals(d, lastMonths(month, 6), 'expense', settings.monthStartDay));
+  const bars = useDbQuery((d) => monthlyTotals(d, lastMonths(month, 6), 'expense', monthStart));
   const prev = bars[bars.length - 2]?.total ?? 0;
   const cur = bars[bars.length - 1]?.total ?? 0;
   const change = percentChange(prev, cur);

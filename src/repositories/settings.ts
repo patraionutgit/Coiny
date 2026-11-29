@@ -8,6 +8,10 @@ import type { Favorite } from './favorites';
 export type Settings = {
   mainCurrency: string;
   monthStartDay: number;
+  /** "day": months start on monthStartDay; "salary": on the day the salary comes in. */
+  monthStartMode: 'day' | 'salary';
+  /** Income category that marks the salary (null = the one named Salariu). */
+  salaryCategoryId: string | null;
   /** 1 = Monday, 0 = Sunday. */
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
@@ -28,6 +32,8 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   mainCurrency: 'RON',
   monthStartDay: 1,
+  monthStartMode: 'day',
+  salaryCategoryId: null,
   weekStart: 1,
   theme: 'system',
   accent: '#6C5CE7',

@@ -13,7 +13,7 @@ import { t } from '@/i18n';
 import { getPrimaryAccount } from '@/repositories/accounts';
 import { budgetStatusFor, setBudget } from '@/repositories/budgets';
 import { getCategory } from '@/repositories/categories';
-import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { kindTotal, monthlyTotals, subcategoryTotals } from '@/repositories/stats';
 import { groupByDay, listTransactions, rowTitle } from '@/repositories/transactions';
 import { Card } from '@/ui/Card';
@@ -39,8 +39,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
   const data = useDbQuery((d) => {
     const category = getCategory(d, id);
     if (!category) return null;
-    const settings = getSettings(d);
-    const range = monthRange(month, settings.monthStartDay);
+    const range = monthRange(month, monthStartOf(d));
     const kind = category.kind;
     const primary = getPrimaryAccount(d);
     const items = listTransactions(d, {
@@ -51,8 +50,8 @@ export function CategoryDetailScreen({ id }: { id: string }) {
     return {
       category,
       total: kindTotal(d, range, kind, id),
-      trend: monthlyTotals(d, lastMonths(month, 8), kind, settings.monthStartDay, id),
-      budget: kind === 'expense' ? budgetStatusFor(d, range, id) : undefined,
+      trend: monthlyTotals(d, lastMonths(month, 8), kind, monthStartOf(d), id),
+      budget: kind === 'expense' ? budgetStatusFor(d, range, id, monthStartOf(d)) : undefined,
       subs: subcategoryTotals(d, range, id),
       days: groupByDay(items),
       count: items.length,

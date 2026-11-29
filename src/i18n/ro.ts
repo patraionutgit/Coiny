@@ -217,6 +217,13 @@ export const ro = {
   'settings.monthStart': 'Prima zi a lunii',
   'settings.monthStartValue': 'ziua {day}',
   'settings.monthStartPrompt': 'Prima zi a lunii (1–28)',
+  'settings.monthStartSalary': 'La salariu',
+  'settings.monthStartFixed': 'Zi fixă',
+  'settings.monthStartChoose':
+    'Zi fixă: luna începe mereu în aceeași zi. La salariu: luna începe în ziua în care intră salariul (categoria Salariu), chiar dacă ziua se schimbă.',
+  'settings.monthStartSalaryHint':
+    'Luna începe în ziua în care intră salariul. Un salariu din ultima săptămână a lunii deschide luna următoare.',
+  'settings.monthStartNoSalary': 'Nu există o categorie de venit numită Salariu.',
   'settings.weekStart': 'Prima zi a săptămânii',
   'settings.monday': 'Luni',
   'settings.sunday': 'Duminică',

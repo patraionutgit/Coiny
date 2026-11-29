@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { datePart, nowLocal } from '@/domain/dates';
-import { addMonths, monthOf, type MonthKey } from '@/domain/periods';
+import { addMonths, monthOf, type MonthKey, type MonthStart } from '@/domain/periods';
 
 /** The month shown on Acasă, Tranzacții and Statistici (shared, so switching tabs keeps it). */
 export const usePeriod = create<{
@@ -9,7 +9,7 @@ export const usePeriod = create<{
   setMonth: (month: MonthKey) => void;
   shift: (delta: number) => void;
   /** Re-anchors on the current month for a month start day (call when settings load or change). */
-  resetToToday: (monthStartDay: number) => void;
+  resetToToday: (monthStart: MonthStart) => void;
 }>((set, get) => ({
   month: monthOf(datePart(nowLocal())),
   setMonth: (month) => set({ month }),

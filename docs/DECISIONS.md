@@ -385,3 +385,18 @@ Newest at the bottom of each section.
   Stopping the series removes the ones written ahead.
 - Day headers show what came in (green, +) and what went out (red, −) separately instead of the
   net difference (Tranzacții, Urmează, account detail).
+
+## Months that start on the salary day (2026-11-29)
+
+- Setări → Prima zi a lunii now offers **Zi fixă** (as before) or **La salariu**. With La salariu
+  each month starts on the day the salary actually comes in (income in the "Salariu" category,
+  subcategories included; planned salaries count), so a salary on the 26th one month and the 31st
+  the next is fine, and so is a permanent move to the 18th.
+- Which month a salary opens: the month a week after it arrives (26–31 Jan → Februarie; the 18th
+  or the 1st → its own month). When the payday moves later (31 Jan → 18 Feb), the month before
+  is simply longer (Ianuarie = 29 dec – 17 feb). An income less than 20 days after a salary
+  (a bonus) does not open a month.
+- Months without a salary yet (the future) start on the usual salary day (the latest known one).
+  Without any salary the months are calendar months.
+- Tranzacții shows the month's days under its name when it does not follow the calendar
+  ("29 dec – 17 feb"). The app opens on the current salary month.

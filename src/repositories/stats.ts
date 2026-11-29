@@ -4,7 +4,7 @@ import { categories, transactions, type CategoryKind } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { sharePercents } from '@/domain/budgets';
 import type { Bani } from '@/domain/money';
-import { monthRange, type DateRange, type MonthKey } from '@/domain/periods';
+import { monthRange, type DateRange, type MonthKey, type MonthStart } from '@/domain/periods';
 import type { Summary, View } from '@/domain/transfers';
 
 const live = isNull(transactions.deletedAt);
@@ -153,7 +153,7 @@ export function monthlyTotals(
   db: AppDb,
   months: readonly MonthKey[],
   kind: CategoryKind,
-  monthStartDay = 1,
+  monthStartDay: MonthStart = 1,
   categoryId?: string,
 ): { month: MonthKey; total: Bani }[] {
   return months.map((month) => ({

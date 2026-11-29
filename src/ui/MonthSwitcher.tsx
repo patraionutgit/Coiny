@@ -2,8 +2,8 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { formatMonthTitle, monthShort } from '@/domain/dates';
-import type { MonthKey } from '@/domain/periods';
+import { addDays, formatMonthTitle, monthShort, parseLocalDate } from '@/domain/dates';
+import type { DateRange, MonthKey } from '@/domain/periods';
 import { t } from '@/i18n';
 
 import { IconButton } from './IconButton';
@@ -20,7 +20,18 @@ type Props = {
   yearOnly?: boolean;
   /** When set, tapping the title opens a picker with the 12 months and a year switcher. */
   onSelect?: (month: MonthKey) => void;
+  /** The month's days, shown under the title when it is not the calendar month ("29 dec – 17 feb"). */
+  range?: DateRange;
 };
+
+/** "29 dec – 17 feb": first and last day of a month that does not follow the calendar. */
+function spanLabel(range: DateRange): string {
+  const show = (date: string) => {
+    const { day, month } = parseLocalDate(date);
+    return `${day} ${monthShort(month)}`;
+  };
+  return `${show(range.start)} – ${show(addDays(range.end, -1))}`;
+}
 
 /** "Alege luna": year ‹ 2026 › and a 3 × 4 grid of months; tapping one selects it. */
 export function MonthPickerSheet({
@@ -93,11 +104,12 @@ export function MonthPickerSheet({
 }
 
 /** ‹ Noiembrie 2026 › ; with `onSelect`, the title opens the month picker. */
-export function MonthSwitcher({ month, onShift, compact, yearOnly, onSelect }: Props) {
+export function MonthSwitcher({ month, onShift, compact, yearOnly, onSelect, range }: Props) {
   const { colors } = useTheme();
   const [picking, setPicking] = useState(false);
   const step = yearOnly ? 12 : 1;
   const title = yearOnly ? String(month.year) : formatMonthTitle(month.year, month.month);
+  const span = !yearOnly && range && !range.start.endsWith('-01') ? spanLabel(range) : null;
   return (
     <View
       style={{
@@ -126,9 +138,16 @@ export function MonthSwitcher({ month, onShift, compact, yearOnly, onSelect }: P
             minHeight: 44,
             paddingHorizontal: spacing.sm,
           }}>
-          <Text variant="bodyStrong" accessibilityLiveRegion="polite" accessibilityRole="header">
-            {title}
-          </Text>
+          <View style={{ alignItems: 'center' }}>
+            <Text variant="bodyStrong" accessibilityLiveRegion="polite" accessibilityRole="header">
+              {title}
+            </Text>
+            {span ? (
+              <Text variant="caption" color="textMuted">
+                {span}
+              </Text>
+            ) : null}
+          </View>
           <ChevronDown size={16} color={colors.textMuted} strokeWidth={2.2} />
         </Pressable>
       ) : (

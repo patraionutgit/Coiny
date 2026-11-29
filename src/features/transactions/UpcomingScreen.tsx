@@ -10,6 +10,7 @@ import { summarize, type View as TxnView } from '@/domain/transfers';
 import { t } from '@/i18n';
 import { getPrimaryAccount } from '@/repositories/accounts';
 import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { groupByDay, listTransactions, type TransactionListItem } from '@/repositories/transactions';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
@@ -37,9 +38,7 @@ export function UpcomingScreen() {
     const today = datePart(nowLocal());
     const tomorrow = addDays(today, 1);
     const end =
-      scope === 'month'
-        ? monthRange(monthOf(today, settings.monthStartDay), settings.monthStartDay).end
-        : '9999-12-31';
+      scope === 'month' ? monthRange(monthOf(today, monthStartOf(d)), monthStartOf(d)).end : '9999-12-31';
     const items =
       tomorrow < end ? listTransactions(d, { range: { start: tomorrow, end }, view }).reverse() : [];
     return { items, summary: summarize(items, view, settings.includeTransfersInSold) };

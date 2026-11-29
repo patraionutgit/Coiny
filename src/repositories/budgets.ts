@@ -4,7 +4,7 @@ import { budgets, categories, type BudgetRow } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { budgetProgress, type BudgetProgress } from '@/domain/budgets';
 import type { Bani } from '@/domain/money';
-import { previousMonthRange, type DateRange } from '@/domain/periods';
+import { previousMonthRange, type DateRange, type MonthStart } from '@/domain/periods';
 import { newId, nowUtc } from '@/utils/id';
 
 import { kindTotal } from './stats';
@@ -50,12 +50,17 @@ export type BudgetStatusWithCarry = BudgetProgress & {
   rollover: boolean;
 };
 
-function statusOf(db: AppDb, budget: BudgetRow, range: DateRange): BudgetStatusWithCarry {
+function statusOf(
+  db: AppDb,
+  budget: BudgetRow,
+  range: DateRange,
+  monthStart?: MonthStart,
+): BudgetStatusWithCarry {
   const categoryId = budget.categoryId ?? undefined;
   let carried = 0;
   if (budget.rollover) {
     // One month back: what was left last month (never negative).
-    const spentBefore = kindTotal(db, previousMonthRange(range), 'expense', categoryId);
+    const spentBefore = kindTotal(db, previousMonthRange(range, monthStart), 'expense', categoryId);
     carried = Math.max(0, budget.amount - spentBefore);
   }
   const spent = kindTotal(db, range, 'expense', categoryId);
@@ -75,9 +80,10 @@ export function budgetStatusFor(
   db: AppDb,
   range: DateRange,
   categoryId: string | null,
+  monthStart?: MonthStart,
 ): BudgetStatusWithCarry | undefined {
   const budget = getBudget(db, categoryId);
-  return budget ? statusOf(db, budget, range) : undefined;
+  return budget ? statusOf(db, budget, range, monthStart) : undefined;
 }
 
 export type CategoryBudget = BudgetStatusWithCarry & {
@@ -89,7 +95,7 @@ export type CategoryBudget = BudgetStatusWithCarry & {
 };
 
 /** Category budgets for the Bugete screen: over budget first, then by share used. */
-export function listCategoryBudgets(db: AppDb, range: DateRange): CategoryBudget[] {
+export function listCategoryBudgets(db: AppDb, range: DateRange, monthStart?: MonthStart): CategoryBudget[] {
   const rows = db
     .select({ budget: budgets, category: categories })
     .from(budgets)
@@ -98,7 +104,7 @@ export function listCategoryBudgets(db: AppDb, range: DateRange): CategoryBudget
     .all();
   return rows
     .map(({ budget, category }) => ({
-      ...statusOf(db, budget, range),
+      ...statusOf(db, budget, range, monthStart),
       categoryId: category.id,
       name: category.name,
       emoji: category.emoji,

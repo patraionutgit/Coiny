@@ -6,6 +6,7 @@ import type { View } from '@/domain/transfers';
 import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
 import { budgetStatusFor } from '@/repositories/budgets';
 import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { accountPeriodFlows, categoryTotals, kindTotal, periodSummary } from '@/repositories/stats';
 import { listTransactions, rowTitle } from '@/repositories/transactions';
 
@@ -25,18 +26,19 @@ import { listTransactions, rowTitle } from '@/repositories/transactions';
  */
 export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = null) {
   const settings = getSettings(db);
+  const monthStart = monthStartOf(db);
   const primary = getPrimaryAccount(db);
   const accounts = listAccountsWithBalances(db).filter((a) => !a.hidden || a.id === accountId);
   const viewed = accounts.find((a) => a.id === accountId) ?? accounts.find((a) => a.id === primary?.id);
   const onPrimary = !viewed || viewed.id === primary?.id;
   const today = datePart(nowLocal());
-  const fullMonth = monthRange(month, settings.monthStartDay);
+  const fullMonth = monthRange(month, monthStart);
   const tomorrow = addDays(today, 1);
   const forecast = fullMonth.start > today;
   const range = forecast
     ? fullMonth
     : { start: fullMonth.start, end: fullMonth.end < tomorrow ? fullMonth.end : tomorrow };
-  const previous = monthRange(addMonths(month, -1), settings.monthStartDay);
+  const previous = monthRange(addMonths(month, -1), monthStart);
   const totals = categoryTotals(db, range, 'expense');
   const expensesTotal = totals.reduce((s, c) => s + c.amount, 0);
 
@@ -86,7 +88,7 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     /** The month has not started: figures are what is already planned for it. */
     forecast,
     flows,
-    budget: budgetStatusFor(db, range, null),
+    budget: budgetStatusFor(db, range, null, monthStart),
     /** Expenses as a share of income ("bugetul" is what came in this month). */
     spending: {
       income,

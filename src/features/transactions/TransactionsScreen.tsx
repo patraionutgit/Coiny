@@ -17,6 +17,7 @@ import { t } from '@/i18n';
 import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
 import { listCategoryTree } from '@/repositories/categories';
 import { getSettings } from '@/repositories/settings';
+import { monthStartOf } from '@/repositories/monthStart';
 import { periodSummary } from '@/repositories/stats';
 import {
   groupByDay,
@@ -86,7 +87,7 @@ export function TransactionsScreen() {
     const settings = getSettings(d);
     const primary = getPrimaryAccount(d);
     const view: TxnView = { kind: 'overview', perspectiveAccountId: primary?.id ?? '' };
-    const startDay = settings.monthStartDay;
+    const startDay = monthStartOf(d);
     // Lunar shows the whole year of the shown month; a search looks through every month.
     const range = allMonths
       ? { start: '0000-01-01', end: '9999-12-31' }
@@ -298,7 +299,13 @@ export function TransactionsScreen() {
             : t('transactions.allMonths', { count: data.items.length })}
         </Text>
       ) : (
-        <MonthSwitcher month={month} yearOnly={segment === 'monthly'} onShift={shift} onSelect={setMonth} />
+        <MonthSwitcher
+          month={month}
+          yearOnly={segment === 'monthly'}
+          onShift={shift}
+          onSelect={setMonth}
+          range={data.range}
+        />
       )}
       {activeChips.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

@@ -12,6 +12,7 @@ import { parseTime, formatTime } from '@/domain/time';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getSettings, setSetting } from '@/repositories/settings';
+import { monthStartOf, salaryCategoryId } from '@/repositories/monthStart';
 import { Card } from '@/ui/Card';
 import { SwitchRow } from '@/ui/FormField';
 import { SegmentedControl } from '@/ui/SegmentedControl';
@@ -89,6 +90,24 @@ export function SettingsScreen() {
     setSetting(db, 'reminderTime', time);
   };
 
+  // Months can start on a fixed day or on the day the salary comes in (which can move).
+  const chooseMonthStart = () =>
+    Alert.alert(t('settings.monthStart'), t('settings.monthStartChoose'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.monthStartFixed'), onPress: () => setPrompt('monthStart') },
+      {
+        text: t('settings.monthStartSalary'),
+        onPress: () => {
+          if (!salaryCategoryId(db)) {
+            Alert.alert(t('settings.monthStart'), t('settings.monthStartNoSalary'));
+            return;
+          }
+          setSetting(db, 'monthStartMode', 'salary');
+          usePeriod.getState().resetToToday(monthStartOf(db));
+        },
+      },
+    ]);
+
   const run = async (action: () => Promise<void>) => {
     try {
       await action();
@@ -117,7 +136,7 @@ export function SettingsScreen() {
             onPress: () => {
               try {
                 restoreBackup(preview);
-                usePeriod.getState().resetToToday(getSettings(db).monthStartDay);
+                usePeriod.getState().resetToToday(monthStartOf(db));
                 toast({ message: t('settings.restored') });
               } catch (e) {
                 console.error(e);
@@ -166,8 +185,13 @@ export function SettingsScreen() {
           <Row label={t('settings.currency')} value="RON (lei)" />
           <Row
             label={t('settings.monthStart')}
-            value={t('settings.monthStartValue', { day: settings.monthStartDay })}
-            onPress={() => setPrompt('monthStart')}
+            value={
+              settings.monthStartMode === 'salary'
+                ? t('settings.monthStartSalary')
+                : t('settings.monthStartValue', { day: settings.monthStartDay })
+            }
+            hint={settings.monthStartMode === 'salary' ? t('settings.monthStartSalaryHint') : undefined}
+            onPress={chooseMonthStart}
           />
           <Row
             label={t('settings.weekStart')}
@@ -286,6 +310,7 @@ export function SettingsScreen() {
               const day = Math.round(Number(text));
               if (day >= 1 && day <= 28) {
                 setSetting(db, 'monthStartDay', day);
+                setSetting(db, 'monthStartMode', 'day');
                 usePeriod.getState().resetToToday(day);
               }
             }

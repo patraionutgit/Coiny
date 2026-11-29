@@ -16,7 +16,13 @@ import {
   periodSummary,
   subcategoryTotals,
 } from '@/repositories/stats';
-import { groupByDay, listForExport, listTransactions, rowTitle } from '@/repositories/transactions';
+import {
+  groupByDay,
+  listForExport,
+  listTransactions,
+  rowTitle,
+  type TransactionListItem,
+} from '@/repositories/transactions';
 import { buildCsv } from '@/features/data/csv';
 import { suggestVendors } from '@/repositories/vendors';
 import { getSettings } from '@/repositories/settings';
@@ -85,6 +91,17 @@ describe('demo data matches the mock-ups', () => {
     expect(byDate['2026-11-25']).toBe(-77400);
     expect(byDate['2026-11-24']).toBe(-27000);
     expect(days[0]?.items.map(rowTitle)).toEqual(['Lidl', 'Bolt']);
+  });
+
+  it('a day with income and expenses shows both, not their difference', () => {
+    const row = (id: string, signed: number) =>
+      ({
+        id,
+        occurredAt: '2026-11-01T09:00',
+        effect: { signed, tone: signed > 0 ? 'income' : 'expense', visible: true, countsInTotal: true },
+      }) as unknown as TransactionListItem;
+    const [day] = groupByDay([row('salary', 993300), row('rent', -340000)]);
+    expect(day).toMatchObject({ income: 993300, expenses: 340000, total: 653300 });
   });
 
   it('transfer row is shown from the current account', () => {

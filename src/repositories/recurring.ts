@@ -55,10 +55,16 @@ function schedule(rule: RecurringRuleRow): RuleSchedule {
 /** Installments are all written at once (future months included) so they can be planned for. */
 const isInstallments = (rule: RecurringRuleRow) => rule.installmentsTotal !== null;
 
+/**
+ * Open-ended series are written this many days ahead, so an upcoming bill shows under
+ * "Urmează" and its amount can be corrected before it is due (the gas bill placeholder).
+ */
+export const AHEAD_DAYS = 31;
+
 function createOccurrences(db: AppDb, rule: RecurringRuleRow, today: LocalDate): number {
   const template = parseTemplate(rule.templateJson);
   if (!template) return 0;
-  const horizon = isInstallments(rule) ? '9999-12-31' : today;
+  const horizon = isInstallments(rule) ? '9999-12-31' : addDays(today, AHEAD_DAYS);
   const { dates, nextRunAt } = dueOccurrences(schedule(rule), horizon);
   const { time, ...input } = template;
   for (const date of dates) {
@@ -75,8 +81,9 @@ function createOccurrences(db: AppDb, rule: RecurringRuleRow, today: LocalDate):
 /**
  * Saves the first transaction and a rule that repeats it. `installments` counts the first one
  * ("în 6 rate" = this one + 5 more) and creates every installment right away, future months
- * included. Without installments, occurrences already due (a backdated start) are created at
- * once and the rest on their day. Returns the first transaction's id.
+ * included. Without installments, occurrences up to AHEAD_DAYS from today are created at once
+ * (a backdated start included) and later ones as the days pass. Returns the first
+ * transaction's id.
  */
 export function createRecurring(
   db: AppDb,
@@ -109,7 +116,10 @@ export function createRecurring(
   return firstId;
 }
 
-/** Creates every transaction due up to `today` (app start and resume). Returns how many. */
+/**
+ * Creates every transaction due up to AHEAD_DAYS from `today` (app start and resume).
+ * Returns how many.
+ */
 export function runDueRecurring(db: AppDb, today: LocalDate): number {
   const due = db
     .select()
@@ -118,7 +128,7 @@ export function runDueRecurring(db: AppDb, today: LocalDate): number {
       and(
         eq(recurringRules.active, true),
         isNull(recurringRules.deletedAt),
-        lte(recurringRules.nextRunAt, today),
+        lte(recurringRules.nextRunAt, addDays(today, AHEAD_DAYS)),
       ),
     )
     .all();
@@ -210,15 +220,13 @@ export function listRecurring(db: AppDb, today: LocalDate, until: LocalDate): Re
     .flatMap((rule) => {
       const template = parseTemplate(rule.templateJson);
       if (!template) return [];
-      // Installments are already written: the next one is the first dated after today.
-      let sched = schedule(rule);
-      if (isInstallments(rule) && rule.nextRunAt === null) {
-        const index = occurrenceIndex(sched, addDays(today, 1));
-        if (index >= (rule.installmentsTotal ?? 0)) return [];
-        sched = { ...sched, nextRunAt: occurrence(rule.startDate, rule.frequency, index) };
-      }
-      const nextRunAt = sched.nextRunAt;
-      if (!nextRunAt) return [];
+      // Occurrences are written ahead: the next one is the first dated after today.
+      if (rule.nextRunAt === null && !isInstallments(rule)) return [];
+      const index = occurrenceIndex(schedule(rule), addDays(today, 1));
+      if (rule.installmentsTotal !== null && index >= rule.installmentsTotal) return [];
+      const nextRunAt = occurrence(rule.startDate, rule.frequency, index);
+      if (rule.endDate !== null && nextRunAt > rule.endDate) return [];
+      const sched = { ...schedule(rule), nextRunAt };
       const category = template.categoryId ? categoryById.get(template.categoryId) : undefined;
       const parent = category?.parentId ? categoryById.get(category.parentId) : undefined;
       const top = parent ?? category;

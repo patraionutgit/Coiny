@@ -51,10 +51,10 @@ const dates = () =>
     .sort();
 
 describe('recurring transactions', () => {
-  it('saves the first transaction linked to a rule and shows the next one', () => {
+  it('saves the first transaction and writes the next month ahead, as "Urmează"', () => {
     const id = netflix('2026-11-03T20:00');
     expect(getTransaction(db, id)?.recurringRuleId).toBeTruthy();
-    expect(dates()).toEqual(['2026-11-03T20:00']);
+    expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00']);
     const [item] = listRecurring(db, '2026-11-27', '2026-12-27');
     expect(item).toMatchObject({
       title: 'Netflix',
@@ -71,12 +71,27 @@ describe('recurring transactions', () => {
     netflix('2026-11-03T20:00');
     expect(runDueRecurring(db, '2027-01-10')).toBe(2);
     expect(runDueRecurring(db, '2027-01-10')).toBe(0);
-    expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00', '2027-01-03T20:00']);
+    expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00', '2027-01-03T20:00', '2027-02-03T20:00']);
   });
 
   it('a backdated start creates the occurrences already due', () => {
     netflix('2026-09-03T20:00');
-    expect(dates()).toEqual(['2026-09-03T20:00', '2026-10-03T20:00', '2026-11-03T20:00']);
+    expect(dates()).toEqual(['2026-09-03T20:00', '2026-10-03T20:00', '2026-11-03T20:00', '2026-12-03T20:00']);
+  });
+
+  it('a placeholder written ahead keeps the corrected amount', () => {
+    netflix('2026-11-03T20:00');
+    const ahead = getTransactionsByDate('2026-12-03T20:00')!;
+    updateTransaction(db, ahead, {
+      type: 'expense',
+      amount: 6150,
+      accountId: ing,
+      categoryId: subs,
+      occurredAt: '2026-12-03T20:00',
+    });
+    runDueRecurring(db, '2026-12-03');
+    expect(getTransaction(db, ahead)?.amount).toBe(6150);
+    expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00', '2027-01-03T20:00']);
   });
 
   it('installments stop the rule', () => {
@@ -87,10 +102,10 @@ describe('recurring transactions', () => {
     expect(listRecurring(db, '2027-06-01', '2027-07-01')).toEqual([]);
   });
 
-  it('stopping keeps past transactions and creates no new ones', () => {
+  it('stopping keeps past transactions, removes the ones ahead and creates no new ones', () => {
     netflix('2026-11-03T20:00');
     const [item] = listRecurring(db, '2026-11-27', '2026-12-27');
-    stopRecurring(db, item!.id);
+    stopRecurring(db, item!.id, '2026-11-27');
     expect(runDueRecurring(db, '2027-06-01')).toBe(0);
     expect(dates()).toEqual(['2026-11-03T20:00']);
   });

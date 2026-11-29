@@ -368,3 +368,20 @@ Newest at the bottom of each section.
 - Changing the month on Tranzacții animates like turning a page: during a swipe the page follows
   the finger; the new month slides in from the side it comes from (also with the arrows and the
   month picker). A short swipe springs back.
+
+## Urmează and day totals (2026-11-29)
+
+- In the month that contains today, transactions dated **after today** are "Urmează": they are
+  not in the day list and not in Venituri / Cheltuieli / Sold until their day. A dashed
+  **Urmează** card under the totals shows how many there are and their sum; tapping it opens the
+  Urmează screen (this month or all future), soonest first, where each one can be opened and its
+  amount corrected. Lunar counts the current month up to today too. A month still to come is a
+  forecast and is listed in full; a search lists everything. The calendar still shows every day.
+- Acasă: under the spending bar, **"Mai urmează X"** (expenses planned for the rest of the month),
+  also drawn as a faint continuation of the bar; tap → Urmează.
+- Open-ended recurring payments are now written **31 days ahead** (installments stay written in
+  full). So a monthly bill entered as a placeholder appears under Urmează about a month early and
+  its real amount can be filled in once the invoice arrives; the corrected amount is kept.
+  Stopping the series removes the ones written ahead.
+- Day headers show what came in (green, +) and what went out (red, −) separately instead of the
+  net difference (Tranzacții, Urmează, account detail).

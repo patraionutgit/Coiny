@@ -8,8 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/DatabaseProvider';
-import { datePart, formatDayHeader, nowLocal, type LocalDate } from '@/domain/dates';
-import { formatMoney } from '@/domain/money';
+import { addDays, datePart, nowLocal, type LocalDate } from '@/domain/dates';
 import { monthOf, monthRange, type MonthKey } from '@/domain/periods';
 import { activeFilterCount, isFiltering, matchesFilter, type TxnFilter } from '@/domain/search';
 import { summarize, type View as TxnView } from '@/domain/transfers';
@@ -19,7 +18,12 @@ import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/acco
 import { listCategoryTree } from '@/repositories/categories';
 import { getSettings } from '@/repositories/settings';
 import { periodSummary } from '@/repositories/stats';
-import { groupByDay, listTransactions, type TransactionListItem } from '@/repositories/transactions';
+import {
+  groupByDay,
+  isUpcoming,
+  listTransactions,
+  type TransactionListItem,
+} from '@/repositories/transactions';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { MonthSwitcher } from '@/ui/MonthSwitcher';
@@ -31,6 +35,7 @@ import { Chip } from '@/ui/Chip';
 import { fontFamily, radius, sizes, spacing } from '@/ui/tokens';
 
 import { CalendarView } from './CalendarView';
+import { DayHeader } from './DayHeader';
 import { deleteWithChoice } from './deleteFlow';
 import { FilterSheet } from './FilterSheet';
 import { useTxnFilter } from './filterStore';
@@ -38,15 +43,22 @@ import { MonthlyView, type MonthRow } from './MonthlyView';
 import { useHighlight } from './highlight';
 import { SummaryPills } from './SummaryPills';
 import { TransactionRow } from './TransactionRow';
+import { UpcomingCard } from './UpcomingCard';
 
 type ListEntry =
-  | { kind: 'header'; key: string; date: LocalDate; total: number }
+  | { kind: 'header'; key: string; date: LocalDate; income: number; expenses: number }
   | { kind: 'row'; key: string; item: TransactionListItem; first: boolean; last: boolean };
 
 function flatten(items: TransactionListItem[]): ListEntry[] {
   const entries: ListEntry[] = [];
   for (const day of groupByDay(items)) {
-    entries.push({ kind: 'header', key: `h-${day.date}`, date: day.date, total: day.total });
+    entries.push({
+      kind: 'header',
+      key: `h-${day.date}`,
+      date: day.date,
+      income: day.income,
+      expenses: day.expenses,
+    });
     day.items.forEach((item, i) =>
       entries.push({ kind: 'row', key: item.id, item, first: i === 0, last: i === day.items.length - 1 }),
     );
@@ -86,12 +98,22 @@ export function TransactionsScreen() {
         : monthRange(month, startDay);
     const all = listTransactions(d, { range, view });
     const items = filtering ? all.filter((item) => matchesFilter(item, filter)) : all;
+    // In the month (or year) that contains today, what is dated after today is "Urmează": it
+    // is listed apart and is not counted as spent yet. A month still to come is all planned
+    // and is shown in full; a search shows everything.
+    const today = datePart(nowLocal());
+    const split = !allMonths && range.start <= today && today < range.end;
+    const upcoming = split ? items.filter((item) => isUpcoming(item, today)) : [];
+    const past = split ? items.filter((item) => !isUpcoming(item, today)) : items;
+    const countedRange = split ? { start: range.start, end: addDays(today, 1) } : range;
+    const currentMonth = monthOf(today, startDay);
     const categories = [...listCategoryTree(d, 'expense'), ...listCategoryTree(d, 'income')];
     const monthRows: MonthRow[] = Array.from({ length: 12 }, (_, i) => {
       const key: MonthKey = { year: month.year, month: i + 1 };
+      const isCurrent = key.year === currentMonth.year && key.month === currentMonth.month;
       const inMonth = items.filter((item) => {
         const m = monthOf(datePart(item.occurredAt), startDay);
-        return m.year === key.year && m.month === key.month;
+        return m.year === key.year && m.month === key.month && !(isCurrent && isUpcoming(item, today));
       });
       return {
         month: key,
@@ -104,9 +126,15 @@ export function TransactionsScreen() {
       weekStart: settings.weekStart,
       monthRows: segment === 'monthly' ? monthRows : [],
       summary: filtering
-        ? summarize(items, view, settings.includeTransfersInSold)
-        : periodSummary(d, range, view, settings.includeTransfersInSold),
+        ? summarize(past, view, settings.includeTransfersInSold)
+        : periodSummary(d, countedRange, view, settings.includeTransfersInSold),
+      upcoming: {
+        count: upcoming.length,
+        ...summarize(upcoming, view, settings.includeTransfersInSold),
+      },
+      /** The calendar shows every day of the month, planned ones included. */
       items,
+      listItems: allMonths ? items : past,
       accountName: listAccountsWithBalances(d).find((a) => a.id === filter.accountId)?.name ?? '',
       categoryName: categories.find((c) => c.id === filter.categoryId)?.name ?? '',
     };
@@ -124,7 +152,7 @@ export function TransactionsScreen() {
     activeChips.push({ key: 'account', label: data.accountName, clear: { accountId: null } });
   if (filter.categoryId)
     activeChips.push({ key: 'category', label: data.categoryName, clear: { categoryId: null } });
-  const entries = useMemo(() => flatten(data.items), [data.items]);
+  const entries = useMemo(() => flatten(data.listItems), [data.listItems]);
 
   // Scroll to a freshly copied row, then clear the highlight after the fade.
   useEffect(() => {
@@ -294,6 +322,14 @@ export function TransactionsScreen() {
         ]}
       />
       <SummaryPills summary={data.summary} />
+      {data.upcoming.count > 0 && segment !== 'monthly' ? (
+        <UpcomingCard
+          count={data.upcoming.count}
+          expenses={data.upcoming.expenses}
+          income={data.upcoming.income}
+          onPress={() => router.push('/upcoming')}
+        />
+      ) : null}
     </View>
   );
 
@@ -345,22 +381,7 @@ export function TransactionsScreen() {
             }}
             renderItem={({ item: entry }) =>
               entry.kind === 'header' ? (
-                <View
-                  accessibilityRole="header"
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    paddingTop: spacing.lg,
-                    paddingBottom: spacing.sm,
-                    paddingHorizontal: 2,
-                  }}>
-                  <Text variant="captionMedium" weight="600" color="textSubtle">
-                    {formatDayHeader(entry.date)}
-                  </Text>
-                  <Text variant="captionMedium" weight="600" tabular color="textSubtle">
-                    {formatMoney(entry.total, { sign: 'auto' })}
-                  </Text>
-                </View>
+                <DayHeader date={entry.date} income={entry.income} expenses={entry.expenses} />
               ) : (
                 <TransactionRow
                   item={entry.item}

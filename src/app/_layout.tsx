@@ -59,6 +59,7 @@ function RootStack() {
           'settings',
           'categories',
           'recurring',
+          'upcoming',
           'budgets',
           'import',
           'account/new',

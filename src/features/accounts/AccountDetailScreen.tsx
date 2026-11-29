@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { useDbQuery } from '@/db/DatabaseProvider';
 import { endOfDay } from '@/domain/creditCard';
-import { addDays, formatDayHeader } from '@/domain/dates';
+import { addDays } from '@/domain/dates';
 import { formatMoney, spokenMoney } from '@/domain/money';
 import { monthRange } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
@@ -22,6 +22,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { spacing } from '@/ui/tokens';
 
+import { DayHeader } from '../transactions/DayHeader';
 import { SummaryPills } from '../transactions/SummaryPills';
 import { rowSubtitle } from '../transactions/subtitle';
 import { RowAmount, RowTile } from '../transactions/TransactionRowView';
@@ -102,20 +103,7 @@ export function AccountDetailScreen({ id }: { id: string }) {
         <View style={{ gap: spacing.sm }}>
           {days.map((day) => (
             <View key={day.date} style={{ gap: spacing.sm }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  paddingTop: spacing.sm,
-                  paddingHorizontal: 2,
-                }}>
-                <Text variant="captionMedium" weight="600" color="textSubtle">
-                  {formatDayHeader(day.date)}
-                </Text>
-                <Text variant="captionMedium" weight="600" tabular color="textSubtle">
-                  {formatMoney(day.total)}
-                </Text>
-              </View>
+              <DayHeader date={day.date} income={day.income} expenses={day.expenses} compact />
               <Card padded={false}>
                 {day.items.map((item, i) => (
                   <Pressable

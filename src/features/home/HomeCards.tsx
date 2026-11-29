@@ -155,25 +155,53 @@ function SpentOfIncome({ data }: { data: HomeData }) {
   // Green up to 85%, orange up to 99%, red from 100%.
   const barColor = s.ratio >= 1 ? colors.expense : s.ratio >= 0.85 ? colors.warning : colors.income;
   const label = s.percent === null ? t('home.noIncome') : t('home.spentPercent', { percent: s.percent });
+  const spentWidth = Math.min(100, Number.isFinite(s.ratio) ? s.ratio * 100 : 100);
+  // What is planned for later this month shows as a faint continuation of the bar.
+  const upcomingWidth = Math.min(100 - spentWidth, s.upcomingRatio * 100);
+  const upcomingLabel = s.upcoming > 0 ? t('home.upcoming', { amount: formatMoney(s.upcoming) }) : null;
   return (
-    <View
-      accessible
-      accessibilityLabel={`${label}. ${over ? t('home.overIncome', { amount: formatMoney(-s.left) }) : `${formatMoney(s.left)} ${t('home.leftOfIncome')}`}`}
-      style={{ gap: spacing.sm }}>
+    <View style={{ gap: spacing.sm }}>
       <View
-        style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+        accessible
+        accessibilityLabel={`${label}. ${over ? t('home.overIncome', { amount: formatMoney(-s.left) }) : `${formatMoney(s.left)} ${t('home.leftOfIncome')}`}`}
+        style={{
+          flexDirection: 'row',
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: 'rgba(255,255,255,0.22)',
+          overflow: 'hidden',
+        }}>
         <View
-          style={{
-            width: `${Math.min(100, Number.isFinite(s.ratio) ? s.ratio * 100 : 100)}%`,
-            height: '100%',
-            borderRadius: 4,
-            backgroundColor: barColor,
-          }}
+          style={{ width: `${spentWidth}%`, height: '100%', borderRadius: 4, backgroundColor: barColor }}
         />
+        {upcomingWidth > 0 ? (
+          <View
+            style={{
+              width: `${upcomingWidth}%`,
+              height: '100%',
+              backgroundColor: 'rgba(255,255,255,0.45)',
+            }}
+          />
+        ) : null}
       </View>
-      <Text variant="captionMedium" weight="800" color="onAccent" style={{ alignSelf: 'flex-end' }}>
-        {label}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        {upcomingLabel ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={upcomingLabel}
+            hitSlop={10}
+            onPress={() => router.push('/upcoming')}>
+            <Text variant="captionMedium" weight="700" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              {`${upcomingLabel} ›`}
+            </Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
+        <Text variant="captionMedium" weight="800" color="onAccent">
+          {label}
+        </Text>
+      </View>
     </View>
   );
 }

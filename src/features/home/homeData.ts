@@ -67,6 +67,8 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     .filter((t) => t.type === 'expense')
     .sort((a, b) => b.amount - a.amount)[0];
   const previousTotals = categoryTotals(db, previous, 'expense');
+  // "Mai urmează": expenses already planned for the rest of this month (not counted yet).
+  const upcomingExpenses = forecast ? 0 : kindTotal(db, { start: tomorrow, end: fullMonth.end }, 'expense');
 
   return {
     name: settings.profileName,
@@ -92,6 +94,9 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
       ratio: income > 0 ? expensesTotal / income : expensesTotal > 0 ? Infinity : 0,
       percent: income > 0 ? Math.round((expensesTotal * 100) / income) : null,
       left: income - expensesTotal,
+      /** Expenses dated later this month (0 for a forecast month, already in `spent`). */
+      upcoming: upcomingExpenses,
+      upcomingRatio: income > 0 ? upcomingExpenses / income : 0,
     },
     daysLeft: daysLeft(fullMonth, today),
     top: totals.slice(0, 3).map((c) => ({

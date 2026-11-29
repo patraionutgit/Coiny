@@ -255,19 +255,36 @@ export function listTransactions(db: AppDb, { range, view, categoryId }: ListFil
     .filter((item) => item.effect.visible);
 }
 
-export type DayGroup = { date: LocalDate; total: Bani; items: TransactionListItem[] };
+export type DayGroup = {
+  date: LocalDate;
+  /** Signed total of the day. */
+  total: Bani;
+  /** What came in and what went out that day (both positive), shown apart in day headers. */
+  income: Bani;
+  expenses: Bani;
+  items: TransactionListItem[];
+};
 
-/** Groups a newest-first list by day with each day's signed total. */
+/** Groups a newest-first list by day with each day's totals. */
 export function groupByDay(items: readonly TransactionListItem[]): DayGroup[] {
   const groups: DayGroup[] = [];
   for (const item of items) {
     const date = datePart(item.occurredAt);
     let group = groups[groups.length - 1];
-    if (!group || group.date !== date) groups.push((group = { date, total: 0, items: [] }));
+    if (!group || group.date !== date)
+      groups.push((group = { date, total: 0, income: 0, expenses: 0, items: [] }));
     group.items.push(item);
-    if (item.effect.countsInTotal) group.total += item.effect.signed;
+    if (!item.effect.countsInTotal) continue;
+    group.total += item.effect.signed;
+    if (item.effect.signed > 0) group.income += item.effect.signed;
+    else group.expenses -= item.effect.signed;
   }
   return groups;
+}
+
+/** "Urmează": dated after today, so not spent (or received) yet. */
+export function isUpcoming(item: { occurredAt: LocalDateTime }, today: LocalDate): boolean {
+  return datePart(item.occurredAt) > today;
 }
 
 /**

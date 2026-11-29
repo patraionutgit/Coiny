@@ -1,5 +1,5 @@
 import { Store, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import type { VendorRow } from '@/db/schema';
@@ -62,10 +62,12 @@ type VendorProps = {
   value: string;
   onChange: (value: string) => void;
   suggestions: readonly VendorRow[];
+  /** Lets the sheet put the cursor here (right after a category is chosen). */
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 /** "Vânzător (opțional)" with a clear button and suggestion chips (hidden once there is text). */
-export function VendorField({ value, onChange, suggestions }: VendorProps) {
+export function VendorField({ value, onChange, suggestions, inputRef }: VendorProps) {
   const { colors } = useTheme();
   const showChips = value.trim() === '' && suggestions.length > 0;
   return (
@@ -73,6 +75,7 @@ export function VendorField({ value, onChange, suggestions }: VendorProps) {
       <View style={[inputStyle(colors), { paddingLeft: 14, paddingRight: 4 }]}>
         <Store size={18} color={colors.textMuted} strokeWidth={2} />
         <TextInput
+          ref={inputRef}
           testID="vendor-input"
           value={value}
           onChangeText={onChange}

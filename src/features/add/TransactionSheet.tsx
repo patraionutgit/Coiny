@@ -1,7 +1,7 @@
 import { router, usePreventRemove } from 'expo-router';
 import { CalendarDays, Copy, RefreshCw, Star, Trash2, X } from 'lucide-react-native';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, Pressable, ScrollView, View } from 'react-native';
+import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { Alert, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDbQuery, db } from '@/db/DatabaseProvider';
@@ -98,6 +98,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
   const ready = useInitDraft(editingId, initialType);
   const draft = useDraft();
   const amountRef = useRef<AmountDisplayHandle>(null);
+  const vendorRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [error, setError] = useState<string | null>(null);
@@ -369,6 +370,7 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
                 value={draft.vendor}
                 onChange={(vendor) => draft.set({ vendor })}
                 suggestions={suggestions}
+                inputRef={vendorRef}
               />
               <NoteField value={draft.note} onChange={(note) => draft.set({ note })} />
             </>
@@ -412,6 +414,8 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
               onChoose={(categoryId) => {
                 draft.set({ categoryId });
                 setPickerOpen(false);
+                // Next comes the vendor: cursor there, keyboard open (unless one is already set).
+                if (!draft.vendor.trim()) setTimeout(() => vendorRef.current?.focus(), 150);
               }}
               onClose={() => setPickerOpen(false)}
               onEdit={() => router.push('/categories')}

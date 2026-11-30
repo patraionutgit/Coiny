@@ -199,8 +199,8 @@ export function SettingsScreen() {
             onPress={() => setSetting(db, 'weekStart', settings.weekStart === 1 ? 0 : 1)}
           />
           <SwitchRow
-            label={t('settings.transfersInSold')}
-            hint={t('settings.transfersInSoldHint')}
+            label={t('settings.transfersInBalance')}
+            hint={t('settings.transfersInBalanceHint')}
             value={settings.includeTransfersInBalance}
             onChange={(v) => setSetting(db, 'includeTransfersInBalance', v)}
           />
@@ -216,6 +216,18 @@ export function SettingsScreen() {
               ]}
               value={settings.theme}
               onChange={(theme) => setSetting(db, 'theme', theme)}
+            />
+          </View>
+          <View style={{ paddingVertical: spacing.sm, gap: spacing.sm }}>
+            <Text variant="bodyMedium">{t('settings.language')}</Text>
+            <SegmentedControl
+              segments={[
+                { value: 'system', label: t('settings.languageSystem') },
+                { value: 'ro', label: t('settings.languageRo') },
+                { value: 'en', label: t('settings.languageEn') },
+              ]}
+              value={settings.language}
+              onChange={(language) => setSetting(db, 'language', language)}
             />
           </View>
         </Section>

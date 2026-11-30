@@ -413,3 +413,17 @@ Newest at the bottom of each section.
   picker and share sheet) and the Firebase cloud-messaging receive permission (notifications
   are local only).
 - Privacy policy: `docs/privacy-policy.html` (Romanian + English), to be hosted at a public URL.
+
+## Romanian and English (2026-11-30)
+
+- The UI is in Romanian when the phone is set to Romanian and in English otherwise
+  (`expo-localization`); Settings → Appearance → Language can force Română or English.
+  Switching remounts the app so every screen redraws.
+- All UI text lives in `src/i18n/ro.ts` and `src/i18n/en.ts` (same keys; a missing English
+  string is a type error), including month and weekday names and the screen-reader amounts.
+- Default categories and account groups are created in the language active at first launch;
+  existing data is not renamed when the language changes.
+- Amounts keep the Romanian number format (1.234,56 lei) in both languages; the currency is RON.
+- Code and comments are English only. Romanian words remain only in `src/i18n/ro.ts` and where
+  the app must recognise Romanian text in imported files (Money Manager column names, CSV
+  exports from earlier Coiny versions). CSV exports now use English column names.

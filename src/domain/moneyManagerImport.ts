@@ -5,6 +5,8 @@
  * Pure functions: reading the .xlsx (a zip) happens in the feature layer; this file turns the
  * sheet XML into rows and the rows into transactions ready to import.
  */
+import { t } from '@/i18n';
+
 import type { LocalDateTime } from './dates';
 import type { Bani } from './money';
 
@@ -72,13 +74,16 @@ export type ParsedImport = {
   skipped: number;
 };
 
-/** The old app's English default categories, renamed to Coiny's Romanian ones. */
-const RENAMES: Record<string, string> = { Other: 'Altele', Salary: 'Salariu' };
-const DEFAULT_EMOJI: Record<string, string> = { Altele: '📦', Salariu: '💰' };
+/** The old app's English default categories, renamed to Coiny's defaults (in the UI language). */
+const RENAMES: Record<string, () => string> = {
+  Other: () => t('seed.other'),
+  Salary: () => t('seed.salary'),
+};
+const DEFAULT_EMOJI: Record<string, string> = { Other: '📦', Salary: '💰' };
 
 /**
- * Splits the emoji from the name: "🧘🏼 Sănătate" → { emoji: "🧘🏼", name: "Sănătate" };
- * "Other" → { emoji: "📦", name: "Altele" }.
+ * Splits the emoji from the name: "🧘🏼 Health" → { emoji: "🧘🏼", name: "Health" }; a name
+ * without an emoji gets a default one.
  */
 export function splitEmojiName(text: string): ImportedCategory {
   const trimmed = text.trim();
@@ -86,8 +91,8 @@ export function splitEmojiName(text: string): ImportedCategory {
     trimmed,
   );
   const rawName = (match ? match[2] : trimmed) || trimmed;
-  const name = RENAMES[rawName] ?? rawName;
-  const emoji = match?.[1]?.trim() || DEFAULT_EMOJI[name] || '📦';
+  const name = RENAMES[rawName]?.() ?? rawName;
+  const emoji = match?.[1]?.trim() || DEFAULT_EMOJI[rawName] || '📦';
   return { emoji, name };
 }
 
@@ -135,6 +140,7 @@ function columnOf(header: Record<string, string>, ...names: string[]): string | 
 export function parseMoneyManagerRows(rows: readonly Record<string, string>[]): ParsedImport {
   const header = rows[0];
   if (!header) throw new Error('empty');
+  // The old app exports English or Romanian column names, depending on its language.
   const col = {
     date: columnOf(header, 'Date', 'Data'),
     account: columnOf(header, 'Account', 'Cont'),

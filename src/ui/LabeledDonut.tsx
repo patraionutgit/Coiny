@@ -50,7 +50,7 @@ function spread(items: Placed[]) {
 }
 
 /**
- * Pie chart with a leader line from each slice to its label (e.g. "🍜 Mâncare" and the bold
+ * Pie chart with a leader line from each slice to its label (e.g. "🍜 Food" and the bold
  * percentage), like the old app; the total goes in the middle.
  */
 export function LabeledDonut({ segments, children }: { segments: LabeledSegment[]; children?: ReactNode }) {

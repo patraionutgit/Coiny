@@ -6,7 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { formatMoney, spokenMoney } from '@/domain/money';
 import { formatRelative, datePart, monthName, nowLocal } from '@/domain/dates';
-import { t } from '@/i18n';
+import { getLanguage, t } from '@/i18n';
 import type { TransactionListItem } from '@/repositories/transactions';
 import { rowTitle } from '@/repositories/transactions';
 import { Card } from '@/ui/Card';
@@ -38,7 +38,9 @@ export function HeroCard({
 }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const canSwitch = data.accounts.length > 1;
-  const monthLabel = monthName(data.month.month).toLowerCase();
+  // Romanian writes month names in lower case inside a sentence; English keeps the capital.
+  const monthLabel =
+    getLanguage() === 'ro' ? monthName(data.month.month).toLowerCase() : monthName(data.month.month);
   const title = data.viewed
     ? t(data.forecast ? 'home.forecastOf' : 'home.monthBalanceOf', {
         month: monthLabel,

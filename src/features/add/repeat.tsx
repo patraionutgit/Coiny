@@ -16,7 +16,7 @@ export const frequencyLabel = (f: Frequency) => t(`repeat.${f}`);
 
 const INSTALLMENTS = [null, 3, 6, 12, 24] as const;
 
-/** Pill text, e.g. "Nu se repetă" (does not repeat), "Lunar" (monthly), "Lunar · 6 rate". */
+/** Pill text, e.g. "Does not repeat", "Monthly", "Monthly · 6 installments". */
 export function repeatLabel(frequency: Frequency | null, installments: number | null): string {
   if (!frequency) return t('add.noRepeat');
   const base = frequencyLabel(frequency);

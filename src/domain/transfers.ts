@@ -95,7 +95,7 @@ export function netTotal(txns: readonly TxnLike[], view: View): Bani {
 export type Summary = { income: Bani; expenses: Bani; transfersNet: Bani; balance: Bani };
 
 /**
- * Income / expenses / balance ("Sold") for a set of transactions in a view.
+ * Income / expenses / balance for a set of transactions in a view.
  * Income and expenses never include transfers. Balance = income − expenses,
  * plus the net of transfers into/out of the viewed account when `includeTransfers` is on.
  */

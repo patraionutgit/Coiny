@@ -48,7 +48,13 @@ export function BottomNav({
         }}
         style={{ width: 64, minHeight: sizes.touchTarget, alignItems: 'center', gap: 4 }}>
         <Icon size={24} strokeWidth={2} color={color} />
-        <Text variant="tabLabel" style={{ color }} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        <Text
+          variant="tabLabel"
+          style={{ color }}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={1.3}>
           {t(tab.label)}
         </Text>
       </Pressable>

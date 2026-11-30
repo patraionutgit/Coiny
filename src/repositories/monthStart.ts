@@ -9,7 +9,7 @@ import { getSettings } from './settings';
 
 /**
  * The income category whose transactions start a month: the one chosen in Settings, else the
- * income category named "Salariu" (salary).
+ * default income category for the salary (named in Romanian or English).
  */
 export function salaryCategoryId(db: AppDb): string | null {
   const chosen = getSettings(db).salaryCategoryId;
@@ -19,7 +19,10 @@ export function salaryCategoryId(db: AppDb): string | null {
     .where(and(eq(categories.kind, 'income'), isNull(categories.deletedAt)))
     .all();
   if (chosen && all.some((c) => c.id === chosen)) return chosen;
-  return all.find((c) => !c.parentId && c.name.trim().toLowerCase().startsWith('salari'))?.id ?? null;
+  return (
+    // The default salary category is named in Romanian or English depending on the language.
+    all.find((c) => !c.parentId && /^salar(i|y)/.test(c.name.trim().toLowerCase()))?.id ?? null
+  );
 }
 
 /** Dates the salary came in (or is planned to), subcategories included. */

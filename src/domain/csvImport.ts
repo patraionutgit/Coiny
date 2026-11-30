@@ -1,7 +1,8 @@
 /**
  * Import of Coiny's own CSV export (Settings → Export CSV): UTF-8 with BOM, `;` separator, comma
- * decimals, columns data;ora;tip;suma;moneda;cont;cont_destinatie;categorie;subcategorie;
- * vanzator;nota[;comision]. A file re-saved by Excel with `,` separators also works.
+ * decimals, columns date;time;type;amount;currency;account;to_account;category;subcategory;
+ * vendor;note[;fee] (older exports with Romanian column names also work). A file re-saved by
+ * Excel with `,` separators also works.
  */
 import { parseMoney } from './money';
 import type { ImportedTransaction, ParsedImport } from './moneyManagerImport';
@@ -43,12 +44,30 @@ export function parseCsv(text: string, separator?: string): string[][] {
   return rows.filter((r) => r.some((f) => f.trim() !== ''));
 }
 
+/**
+ * Column names and type values: the current English ones, plus the ones written by the first
+ * versions of Coiny (which exported Romanian headers), so old exports still import.
+ */
+const COLUMNS = {
+  date: ['date', 'data'],
+  time: ['time', 'ora'],
+  type: ['type', 'tip'],
+  amount: ['amount', 'suma'],
+  account: ['account', 'cont'],
+  toAccount: ['to_account', 'cont_destinatie'],
+  category: ['category', 'categorie'],
+  sub: ['subcategory', 'subcategorie'],
+  vendor: ['vendor', 'vanzator'],
+  note: ['note', 'nota'],
+  fee: ['fee', 'comision'],
+} as const;
+
 const TYPES: Record<string, ImportedTransaction['type']> = {
-  cheltuiala: 'expense',
-  venit: 'income',
-  transfer: 'transfer',
   expense: 'expense',
   income: 'income',
+  transfer: 'transfer',
+  cheltuiala: 'expense',
+  venit: 'income',
 };
 
 /** "1.245,50" or "1245.50" → bani; null when not a positive amount. */
@@ -62,19 +81,19 @@ function readAmount(text: string | undefined): number | null {
 /** CSV rows (first = header) → transactions. Throws when the header is not Coiny's. */
 export function parseCoinyCsv(rows: readonly string[][]): ParsedImport {
   const header = (rows[0] ?? []).map((h) => normalizeName(h).replace(/\s+/g, '_'));
-  const at = (name: string) => header.indexOf(name);
+  const at = (names: readonly string[]) => header.findIndex((h) => names.includes(h));
   const col = {
-    date: at('data'),
-    time: at('ora'),
-    type: at('tip'),
-    amount: at('suma'),
-    account: at('cont'),
-    toAccount: at('cont_destinatie'),
-    category: at('categorie'),
-    sub: at('subcategorie'),
-    vendor: at('vanzator'),
-    note: at('nota'),
-    fee: at('comision'),
+    date: at(COLUMNS.date),
+    time: at(COLUMNS.time),
+    type: at(COLUMNS.type),
+    amount: at(COLUMNS.amount),
+    account: at(COLUMNS.account),
+    toAccount: at(COLUMNS.toAccount),
+    category: at(COLUMNS.category),
+    sub: at(COLUMNS.sub),
+    vendor: at(COLUMNS.vendor),
+    note: at(COLUMNS.note),
+    fee: at(COLUMNS.fee),
   };
   if (col.date < 0 || col.type < 0 || col.amount < 0 || col.account < 0) throw new Error('not a Coiny CSV');
   const get = (r: readonly string[], i: number) => (i >= 0 ? (r[i] ?? '').trim() : '');

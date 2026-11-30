@@ -121,6 +121,13 @@ recreate it (see README).
   Statistici, Conturi, Urmează, light and dark. Take them on the emulator with demo data
   (`EXPO_PUBLIC_SEED_DEMO=1`), **never** with real data.
 
+## 6b. Store listing (English, add as a translation)
+
+**Short description:** Your budget, simple: expenses, income, accounts and stats. No ads.
+
+**Full description:** translate the Romanian text above line by line (the app is fully
+available in English when the phone is not in Romanian).
+
 ## 7. The owner's phone after release
 
 The Play version is signed with a different key than the APK installed now, so Android cannot

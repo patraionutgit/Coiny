@@ -43,7 +43,7 @@ export async function shareBackup(): Promise<void> {
 
 /** Writes the CSV export to a file and opens the share sheet. */
 export async function shareCsv(): Promise<void> {
-  const file = new File(Paths.cache, `coiny-tranzactii-${datePart(nowLocal())}.csv`);
+  const file = new File(Paths.cache, `coiny-transactions-${datePart(nowLocal())}.csv`);
   if (file.exists) file.delete();
   file.create();
   file.write(buildCsv(listForExport(db)));

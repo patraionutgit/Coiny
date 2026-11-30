@@ -16,20 +16,19 @@ export type CsvRow = {
 };
 
 const HEADER = [
-  'data',
-  'ora',
-  'tip',
-  'suma',
-  'moneda',
-  'cont',
-  'cont_destinatie',
-  'categorie',
-  'subcategorie',
-  'vanzator',
-  'nota',
-  'comision',
+  'date',
+  'time',
+  'type',
+  'amount',
+  'currency',
+  'account',
+  'to_account',
+  'category',
+  'subcategory',
+  'vendor',
+  'note',
+  'fee',
 ];
-const TYPE_LABEL = { expense: 'cheltuiala', income: 'venit', transfer: 'transfer' } as const;
 
 /** Quotes a field when it contains the separator, quotes or line breaks. */
 function field(value: string | null): string {
@@ -38,8 +37,8 @@ function field(value: string | null): string {
 }
 
 /**
- * CSV for Romanian Excel: UTF-8 BOM, `;` separator, comma decimals, one row per transaction.
- * Amounts are positive; the `tip` column says the direction.
+ * CSV for Excel: UTF-8 BOM, `;` separator, comma decimals, one row per transaction.
+ * Amounts are positive; the `type` column (expense / income / transfer) says the direction.
  */
 export function buildCsv(rows: readonly CsvRow[]): string {
   const lines = [HEADER.join(';')];
@@ -48,7 +47,7 @@ export function buildCsv(rows: readonly CsvRow[]): string {
       [
         datePart(r.occurredAt),
         timePart(r.occurredAt),
-        TYPE_LABEL[r.type],
+        r.type,
         formatMoney(r.amount, { currency: false, sign: 'none', decimals: 'always' }).replace(/\./g, ''),
         r.currency,
         r.account,

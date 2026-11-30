@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 import { settings } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 
+import type { LanguageChoice } from '@/i18n';
+
 import type { Favorite } from './favorites';
 
 export type Settings = {
@@ -10,11 +12,13 @@ export type Settings = {
   monthStartDay: number;
   /** "day": months start on monthStartDay; "salary": on the day the salary comes in. */
   monthStartMode: 'day' | 'salary';
-  /** Income category that marks the salary (null = the one named "Salariu"). */
+  /** Income category that marks the salary (null = the default salary category). */
   salaryCategoryId: string | null;
   /** 1 = Monday, 0 = Sunday. */
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
+  /** UI language: the phone's (Romanian if it is Romanian, else English) or a fixed one. */
+  language: LanguageChoice;
   accent: string;
   showSwipeHint: boolean;
   includeTransfersInBalance: boolean;
@@ -36,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   salaryCategoryId: null,
   weekStart: 1,
   theme: 'system',
+  language: 'system',
   accent: '#6C5CE7',
   showSwipeHint: true,
   includeTransfersInBalance: true,

@@ -1,7 +1,8 @@
 /**
  * Demo data that reproduces the approved mock-ups (spec section 7.10), "as of" 26 Nov 2026.
  * Totals: income 35.200; expenses 780,90; net worth 34.419,10 (assets 35.093,60,
- * debts 674,50); food ("Mâncare") 240,50 in 3 transactions; 25 Nov = −774 lei.
+ * debts 674,50); food 240,50 in 3 transactions; 25 Nov = −774 lei. Names follow the UI
+ * language (categories and accounts use the default names).
  */
 import { sql } from 'drizzle-orm';
 
@@ -10,9 +11,10 @@ import { setBudget } from '@/repositories/budgets';
 import { createTransaction, type TransactionInput } from '@/repositories/transactions';
 import { setSetting } from '@/repositories/settings';
 import { toLocalDate } from '@/domain/dates';
+import { t } from '@/i18n';
 
 import { accountGroups, categories, transactions, type AccountGroupType } from './schema';
-import { seedDefaults } from './seed';
+import { seedDefaults, seedName } from './seed';
 import type { AppDb } from './types';
 
 const lei = (value: number) => Math.round(value * 100);
@@ -27,10 +29,13 @@ function groupId(db: AppDb, type: AccountGroupType): string {
   return row.id;
 }
 
-/** Category key: "Mâncare" or "Mâncare › Prânz" for expenses, "income:Salariu" for incomes. */
+/** A default category by seed key: "food" or "food.lunch" for expenses, "income:salary" for incomes. */
 function categoryId(db: AppDb, path: string): string {
   const income = path.startsWith('income:');
-  const [parentName = '', subName] = path.replace('income:', '').split(' › ');
+  const key = path.replace('income:', '');
+  const [parentKey = ''] = key.split('.');
+  const parentName = seedName(parentKey);
+  const subName = key.includes('.') ? seedName(key) : undefined;
   const kind = income ? 'income' : 'expense';
   const parent = db
     .select()
@@ -78,14 +83,14 @@ export function seedDemo(db: AppDb): void {
 
     const wallet = createAccount(tx, {
       groupId: groupId(tx, 'cash'),
-      name: 'Portofel',
+      name: t('onboarding.wallet'),
       emoji: '💵',
       color: '#12B76A',
       initialBalance: lei(200),
     });
     const ing = createAccount(tx, {
       groupId: groupId(tx, 'bank'),
-      name: 'ING · Cont curent',
+      name: `ING · ${t('onboarding.bankName')}`,
       emoji: '🏦',
       color: '#FF6200',
       // 32.000 = initial + 35.200 salary − 500 transfer − history paid from ING.
@@ -106,7 +111,7 @@ export function seedDemo(db: AppDb): void {
     });
     const savings = createAccount(tx, {
       groupId: groupId(tx, 'savings'),
-      name: 'Fond urgență',
+      name: t('seed.group.savings'),
       emoji: '🐷',
       color: '#DD2590',
       initialBalance: lei(2500),
@@ -138,19 +143,19 @@ export function seedDemo(db: AppDb): void {
     const grocers = ['Lidl', 'Kaufland', 'Mega Image'];
     for (const [i, h] of HISTORY.entries()) {
       const day = (d: number) => `${toLocalDate(2026, h.month, d)}T12:00`;
-      expense(h.food * 0.6, 'Mâncare › Cumpărături', ing, day(5), grocers[i % grocers.length]);
-      expense(h.food * 0.4, 'Mâncare › În oraș', ing, day(18));
+      expense(h.food * 0.6, 'food.groceries', ing, day(5), grocers[i % grocers.length]);
+      expense(h.food * 0.4, 'food.eatingOut', ing, day(18));
       if (h.month === 10) {
         // October is split so the Home insight compares like-for-like categories
         // (food −22% is the largest change; Transport −18% as in the mock-up).
-        expense(63.4, 'Transport › Combustibil', ing, day(8));
-        expense(170, 'Haine', ing, day(14));
-        expense(130, 'Cadouri', ing, day(20));
-        expense(h.total - h.food - 63.4 - 170 - 130, 'Sănătate › Farmacie', ing, day(24));
+        expense(63.4, 'transport.fuel', ing, day(8));
+        expense(170, 'clothes', ing, day(14));
+        expense(130, 'gifts', ing, day(20));
+        expense(h.total - h.food - 63.4 - 170 - 130, 'health.pharmacy', ing, day(24));
       } else {
-        expense(80, 'Transport › Combustibil', ing, day(8));
-        expense(200, 'Casă › Utilități', ing, day(12));
-        expense(h.total - h.food - 280, 'Altele', ing, day(22));
+        expense(80, 'transport.fuel', ing, day(8));
+        expense(200, 'home.utilities', ing, day(12));
+        expense(h.total - h.food - 280, 'other', ing, day(22));
       }
     }
 
@@ -158,38 +163,37 @@ export function seedDemo(db: AppDb): void {
     add({
       type: 'income',
       amount: 35200,
-      categoryId: categoryId(tx, 'income:Salariu'),
+      categoryId: categoryId(tx, 'income:salary'),
       accountId: ing,
       occurredAt: '2026-11-10T09:00',
     });
-    expense(31.4, 'Sănătate › Medic', wallet, '2026-11-04T10:30');
-    expense(33, 'Sănătate › Farmacie', card, '2026-11-06T18:20', 'Catena');
-    expense(34, 'Transport › Combustibil', card, '2026-11-08T08:15', 'OMV');
-    expense(30, 'Casă › Curățenie', card, '2026-11-12T19:40', 'Dedeman');
-    expense(25, 'Distracție', card, '2026-11-15T21:00', 'Cinema City');
-    expense(20, 'Altele', card, '2026-11-19T13:10');
-    expense(120, 'Mâncare › Cumpărături', card, '2026-11-24T18:10', 'Kaufland');
-    expense(150, 'Cadouri', card, '2026-11-24T12:30', 'eMAG', 'cadou Ana');
+    expense(31.4, 'health.doctor', wallet, '2026-11-04T10:30');
+    expense(33, 'health.pharmacy', card, '2026-11-06T18:20', 'Catena');
+    expense(34, 'transport.fuel', card, '2026-11-08T08:15', 'OMV');
+    expense(30, 'home.cleaning', card, '2026-11-12T19:40', 'Dedeman');
+    expense(25, 'fun', card, '2026-11-15T21:00', 'Cinema City');
+    expense(20, 'other', card, '2026-11-19T13:10');
+    expense(120, 'food.groceries', card, '2026-11-24T18:10', 'Kaufland');
+    expense(150, 'gifts', card, '2026-11-24T12:30', 'eMAG');
     add({
       type: 'transfer',
       amount: 500,
       accountId: ing,
       toAccountId: savings,
       occurredAt: '2026-11-25T09:00',
-      note: 'Economii lunare',
     });
-    expense(199, 'Haine', card, '2026-11-25T17:30', 'H&M');
-    expense(75, 'Mâncare › În oraș', wallet, '2026-11-25T20:15', 'Restaurant La Mama');
-    expense(18, 'Transport › Taxi / Bolt', card, '2026-11-26T08:40', 'Bolt');
-    expense(45.5, 'Mâncare › Cumpărături', card, '2026-11-26T19:00', 'Lidl');
+    expense(199, 'clothes', card, '2026-11-25T17:30', 'H&M');
+    expense(75, 'food.eatingOut', wallet, '2026-11-25T20:15', 'Restaurant La Mama');
+    expense(18, 'transport.taxi', card, '2026-11-26T08:40', 'Bolt');
+    expense(45.5, 'food.groceries', card, '2026-11-26T19:00', 'Lidl');
 
     setBudget(tx, null, lei(2500));
-    setBudget(tx, categoryId(tx, 'Mâncare'), lei(600));
-    setBudget(tx, categoryId(tx, 'Distracție'), lei(200));
-    setBudget(tx, categoryId(tx, 'Transport'), lei(150));
-    setBudget(tx, categoryId(tx, 'Haine'), lei(150));
+    setBudget(tx, categoryId(tx, 'food'), lei(600));
+    setBudget(tx, categoryId(tx, 'fun'), lei(200));
+    setBudget(tx, categoryId(tx, 'transport'), lei(150));
+    setBudget(tx, categoryId(tx, 'clothes'), lei(150));
 
-    setSetting(tx, 'profileName', 'Ionuț');
+    setSetting(tx, 'profileName', 'Alex');
     setSetting(tx, 'onboardingDone', true);
     setSetting(tx, 'lastUsedAccountId', card);
   });

@@ -20,7 +20,7 @@ export function findCategory(tree: readonly CategoryNode[], id: string | null) {
   return null;
 }
 
-/** Label parts in the style "🍜 Mâncare › Prânz". */
+/** Label parts in the style "🍜 Food › Lunch". */
 export function categoryLabel(tree: readonly CategoryNode[], id: string | null) {
   const found = findCategory(tree, id);
   if (!found) return null;

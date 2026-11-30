@@ -1,6 +1,6 @@
 import { combine, timePart, type LocalDate, type LocalDateTime } from './dates';
 
-/** Copy to another day ("Copiază pe altă zi"): same time of day on the chosen date. */
+/** Copy to another day: same time of day on the chosen date. */
 export function copyOccurredAt(original: LocalDateTime, targetDate: LocalDate): LocalDateTime {
   return combine(targetDate, timePart(original));
 }

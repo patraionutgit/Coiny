@@ -69,7 +69,7 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     .filter((t) => t.type === 'expense')
     .sort((a, b) => b.amount - a.amount)[0];
   const previousTotals = categoryTotals(db, previous, 'expense');
-  // Still to come ("Mai urmează"): expenses already planned for the rest of this month (not counted yet).
+  // Still to come: expenses already planned for the rest of this month (not counted yet).
   const upcomingExpenses = forecast ? 0 : kindTotal(db, { start: tomorrow, end: fullMonth.end }, 'expense');
 
   return {

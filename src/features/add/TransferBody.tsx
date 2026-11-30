@@ -156,7 +156,7 @@ export function TransferFields({
   );
 }
 
-/** Balances after the current transfer draft, e.g. "Sold după: ING 31.500 lei · Economii 3.500 lei". */
+/** Balances after the current transfer draft, e.g. "Balance after: ING 31.500 lei · Savings 3.500 lei". */
 export function balanceAfterHint(
   accounts: readonly AccountWithBalance[],
   expr: string,

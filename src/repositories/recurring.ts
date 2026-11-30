@@ -272,7 +272,7 @@ export type DeletedSeries = {
 };
 
 /**
- * Delete this and the following ones ("Șterge și următoarele"): deletes this transaction and
+ * Delete this and the following ones: deletes this transaction and
  * every later one of its series (installments written ahead included) and stops the series.
  * Returns what is needed to undo.
  */

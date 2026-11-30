@@ -1,3 +1,5 @@
+import { getLanguage, t } from '@/i18n';
+
 /**
  * Money helpers. Every amount is an integer number of bani (1 leu = 100 bani).
  * Never store or sum floating point amounts.
@@ -74,23 +76,24 @@ export function sumBani(amounts: readonly Bani[]): Bani {
   return total;
 }
 
-/** Amount with the Romanian unit word: 1 leu, 2 lei, 20 de lei, 101 lei, 120 de lei. */
+/** Amount with its unit word: 1 leu, 2 lei; in Romanian also 20 de lei, 101 lei, 120 de lei. */
 function countPhrase(n: number, one: string, many: string): string {
   if (n === 1) return `1 ${one}`;
   const rem = n % 100;
-  const needsDe = n >= 20 && (rem === 0 || rem >= 20);
+  // Romanian puts 'de' before the unit for 20+ (except 101–119, 201–219, …).
+  const needsDe = getLanguage() === 'ro' && n >= 20 && (rem === 0 || rem >= 20);
   return `${n} ${needsDe ? 'de ' : ''}${many}`;
 }
 
-/** Screen-reader text in Romanian: −4550 → "minus 45 de lei și 50 de bani". */
+/** Screen-reader text in the UI language: −4550 → "minus 45 lei and 50 bani". */
 export function spokenMoney(amount: Bani): string {
   assertBani(amount);
   const abs = Math.abs(amount);
   const lei = Math.floor(abs / 100);
   const bani = abs % 100;
   const parts: string[] = [];
-  if (lei > 0 || bani === 0) parts.push(countPhrase(lei, 'leu', 'lei'));
-  if (bani > 0) parts.push(countPhrase(bani, 'ban', 'bani'));
-  const text = parts.join(' și ');
+  if (lei > 0 || bani === 0) parts.push(countPhrase(lei, t('money.leuOne'), t('money.leiMany')));
+  if (bani > 0) parts.push(countPhrase(bani, t('money.banOne'), t('money.baniMany')));
+  const text = parts.join(` ${t('money.and')} `);
   return amount < 0 ? `minus ${text}` : text;
 }

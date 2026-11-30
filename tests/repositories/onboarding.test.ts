@@ -14,7 +14,7 @@ describe('onboarding', () => {
     const db = await createTestDb();
     seedDefaults(db);
     finishOnboarding(db, {
-      name: ' Ionuț ',
+      name: ' Alex ',
       cash: { enabled: true, balance: 20000, label: 'Portofel' },
       bank: { enabled: true, balance: 1000000, label: 'Cont curent' },
       card: { enabled: true, owed: 5000, label: 'Card de credit' },
@@ -27,7 +27,7 @@ describe('onboarding', () => {
       ['Card de credit', -5000],
     ]);
     expect(getBudget(db, null)?.amount).toBe(250000);
-    expect(getSettings(db)).toMatchObject({ profileName: 'Ionuț', onboardingDone: true });
+    expect(getSettings(db)).toMatchObject({ profileName: 'Alex', onboardingDone: true });
   });
 
   it('always leaves a primary account', async () => {

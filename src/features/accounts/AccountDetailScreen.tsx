@@ -134,9 +134,7 @@ export function AccountDetailScreen({ id }: { id: string }) {
                         {rowTitle(item)}
                       </Text>
                       <Text variant="caption" color="textMuted" numberOfLines={1}>
-                        {item.type === 'transfer'
-                          ? rowSubtitle(item).replace(/ (din|în) contul curent/, '')
-                          : rowSubtitle(item)}
+                        {item.type === 'transfer' ? t('row.transfer') : rowSubtitle(item)}
                       </Text>
                     </View>
                     <View style={{ alignItems: 'flex-end', gap: 2 }}>

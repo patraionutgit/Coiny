@@ -51,7 +51,8 @@
           "faceIDPermission": "Coiny folosește Face ID ca să deblocheze aplicația."
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

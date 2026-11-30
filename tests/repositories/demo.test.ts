@@ -51,7 +51,7 @@ describe('demo data matches the mock-ups', () => {
       Portofel: 9360,
       'ING · Cont curent': 3200000,
       'Revolut Credit': -67450,
-      'Fond urgență': 300000,
+      Economii: 300000,
     });
     expect(netWorthOf(db, AS_OF)).toEqual({ assets: 3509360, liabilities: 67450, net: 3441910 });
     expect(getPrimaryAccount(db)?.name).toBe('ING · Cont curent');
@@ -107,12 +107,12 @@ describe('demo data matches the mock-ups', () => {
   it('transfer row is shown from the current account', () => {
     const items = listTransactions(db, { range: NOV, view });
     const transfer = items.find((i) => i.type === 'transfer');
-    expect(transfer && rowTitle(transfer)).toBe('ING · Cont curent → Fond urgență');
+    expect(transfer && rowTitle(transfer)).toBe('ING · Cont curent → Economii');
     expect(transfer?.effect).toMatchObject({ signed: -50000, tone: 'expense', direction: 'out' });
   });
 
   it('the same transfer is + in the savings account view', () => {
-    const savings = listAccountsWithBalances(db).find((a) => a.name === 'Fond urgență');
+    const savings = listAccountsWithBalances(db).find((a) => a.name === 'Economii');
     const items = listTransactions(db, { range: NOV, view: { kind: 'account', accountId: savings!.id } });
     expect(items).toHaveLength(1);
     expect(items[0]?.effect).toMatchObject({ signed: 50000, tone: 'income', direction: 'in' });
@@ -181,7 +181,7 @@ describe('demo data matches the mock-ups', () => {
       'Portofel',
       'ING · Cont curent',
       'Revolut Credit',
-      'Fond urgență',
+      'Economii',
     ]);
   });
 
@@ -191,7 +191,7 @@ describe('demo data matches the mock-ups', () => {
     const ingTransfer = listTransactions(db, { range: NOV, view }).find((r) => r.type === 'transfer');
     expect(ingTransfer?.effect.signed).toBe(-50000);
 
-    const savingsId = ingHome.accounts.find((a) => a.name === 'Fond urgență')!.id;
+    const savingsId = ingHome.accounts.find((a) => a.name === 'Economii')!.id;
     const savings = loadHome(db, nov, savingsId);
     expect(savings.onPrimary).toBe(false);
     expect(savings.balance).toBe(300000);
@@ -248,7 +248,7 @@ describe('demo data matches the mock-ups', () => {
 
   it('settings', () => {
     expect(getSettings(db)).toMatchObject({
-      profileName: 'Ionuț',
+      profileName: 'Alex',
       monthStartDay: 1,
       includeTransfersInBalance: true,
     });

@@ -38,7 +38,7 @@ function useBarColor() {
     b.status === 'over' ? colors.expense : b.status === 'warning' ? colors.warning : colors.income;
 }
 
-/** Remaining or over-budget text, e.g. "Rămași 359,50 lei" / "Depășit cu 49 lei". */
+/** Remaining or over-budget text, e.g. "359,50 lei left" / "Over by 49 lei". */
 function Remaining({ b }: { b: BudgetStatusWithCarry }) {
   return b.remaining >= 0 ? (
     <Text variant="caption" color="textMuted">

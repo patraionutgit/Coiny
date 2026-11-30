@@ -6,6 +6,7 @@ import {
   Inter_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/inter';
+import { getLocales } from 'expo-localization';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -18,20 +19,29 @@ import { DatabaseProvider, useDbQuery } from '@/db/DatabaseProvider';
 import { AppLock } from '@/features/lock/AppLock';
 import { scheduleDailyReminder } from '@/features/reminders/reminders';
 import { getSettings } from '@/repositories/settings';
-import { t } from '@/i18n';
+import { resolveLanguage, setLanguage, t } from '@/i18n';
 import { EmptyState } from '@/ui/EmptyState';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 import { ToastProvider } from '@/ui/Toast';
 
-/** Applies the theme chosen in Settings (system, light or dark). */
+/** Applies the theme and the language chosen in Settings. */
 function ThemedApp({ children }: { children: React.ReactNode }) {
   const mode = useDbQuery((d) => getSettings(d).theme);
+  const languageChoice = useDbQuery((d) => getSettings(d).language);
+  const language = resolveLanguage(languageChoice, getLocales()[0]?.languageCode);
+  // Set before the children render, so every screen reads the right strings.
+  setLanguage(language);
   const reminderTime = useDbQuery((d) => getSettings(d).reminderTime);
   useEffect(() => {
     // Re-arm (or cancel) the daily reminder on start and whenever the setting changes.
     scheduleDailyReminder(reminderTime).catch((e) => console.error('Reminder failed', e));
-  }, [reminderTime]);
-  return <ThemeProvider mode={mode}>{children}</ThemeProvider>;
+  }, [reminderTime, language]);
+  // Keyed by language: switching remounts the app so every screen redraws in the new language.
+  return (
+    <ThemeProvider key={language} mode={mode}>
+      {children}
+    </ThemeProvider>
+  );
 }
 
 function DatabaseError({ message }: { message: string }) {
@@ -40,6 +50,8 @@ function DatabaseError({ message }: { message: string }) {
 }
 
 SplashScreen.preventAutoHideAsync();
+// The phone's language until the saved choice is read (e.g. for a database error message).
+setLanguage(resolveLanguage('system', getLocales()[0]?.languageCode));
 
 const sheetOptions = { presentation: 'transparentModal', animation: 'slide_from_bottom' } as const;
 

@@ -5,26 +5,10 @@
  * Strings in these formats sort chronologically.
  */
 
+import { t, tList } from '@/i18n';
+
 export type LocalDate = string;
 export type LocalDateTime = string;
-
-const MONTHS = [
-  'Ianuarie',
-  'Februarie',
-  'Martie',
-  'Aprilie',
-  'Mai',
-  'Iunie',
-  'Iulie',
-  'August',
-  'Septembrie',
-  'Octombrie',
-  'Noiembrie',
-  'Decembrie',
-];
-const MONTHS_SHORT = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-/** Index 0 = Sunday, as `Date.getDay()`. */
-const WEEKDAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -88,11 +72,11 @@ export function nowLocal(now: Date = new Date()): LocalDateTime {
 }
 
 export function monthName(month: number): string {
-  return MONTHS[month - 1] ?? '';
+  return tList('date.months')[month - 1] ?? '';
 }
 
 export function monthShort(month: number): string {
-  return MONTHS_SHORT[month - 1] ?? '';
+  return tList('date.monthsShort')[month - 1] ?? '';
 }
 
 /** Month title in Romanian, e.g. "Noiembrie 2026". */
@@ -103,19 +87,19 @@ export function formatMonthTitle(year: number, month: number): string {
 /** Day header in Romanian, e.g. "Joi, 26 nov". */
 export function formatDayHeader(date: LocalDate): string {
   const { month, day } = parseLocalDate(date);
-  return `${WEEKDAYS[weekday(date)]}, ${day} ${monthShort(month)}`;
+  return `${tList('date.weekdays')[weekday(date)]}, ${day} ${monthShort(month)}`;
 }
 
 /**
- * Today / yesterday / tomorrow ("Azi" / "Ieri" / "Mâine") or "24 nov", relative to `today`
+ * Today / yesterday / tomorrow (in the UI language) or "24 Nov", relative to `today`
  * (the time is kept for ordering but not shown anywhere).
  */
 export function formatRelative(dateTime: LocalDateTime, today: LocalDate): string {
   const date = datePart(dateTime);
   const delta = diffDays(today, date);
-  if (delta === 0) return 'Azi';
-  if (delta === -1) return 'Ieri';
-  if (delta === 1) return 'Mâine';
+  if (delta === 0) return t('date.today');
+  if (delta === -1) return t('date.yesterday');
+  if (delta === 1) return t('date.tomorrow');
   const { month, day, year } = parseLocalDate(date);
   return year === parseLocalDate(today).year
     ? `${day} ${monthShort(month)}`

@@ -5,15 +5,15 @@ import { NO_FILTER, type TxnFilter } from '@/domain/search';
 export type TxnSegment = 'list' | 'calendar' | 'monthly';
 
 /**
- * Search text, filters and view (Listă / Calendar / Lunar) of Tranzacții. Shared so other
- * screens can open it in a given state (Acasă: Vezi tot → Listă; tap Venituri → only incomes).
+ * Search text, filters and view (list / calendar / monthly) of Transactions. Shared so other
+ * screens can open it in a given state (Home: "see all" → list; tap income → only incomes).
  */
 export const useTxnFilter = create<{
   filter: TxnFilter;
   setFilter: (filter: TxnFilter) => void;
   segment: TxnSegment;
   setSegment: (segment: TxnSegment) => void;
-  /** Opens Tranzacții as a list with the given filter (none by default). */
+  /** Opens Transactions as a list with the given filter (none by default). */
   openList: (filter?: TxnFilter) => void;
 }>((set) => ({
   filter: NO_FILTER,

@@ -3,12 +3,12 @@
 Answers to the open questions of the spec (section 17) and choices made while building.
 Newest at the bottom of each section.
 
-## Product decisions (from Ionuț, 2026-11-26)
+## Product decisions (from the owner, 2026-11-26)
 
 1. **Stack:** React Native + Expo (TypeScript), chosen by Claude because the app is going to the
    **Google Play Store** (Expo/EAS builds and submits signed `.aab` bundles; iOS stays possible
    later). Development and testing happen on the **Android Studio emulator**
-   (`Medium_Phone_API_37.0`); Ionuț's own phone is a Poco F8.
+   (`Medium_Phone_API_37.0`); releases are also tried on a real phone.
 2. **Hero amount on Acasă:** shows **only the balance of the primary (current) account**, not net
    worth. Example: current account 10.000 lei, savings 5.000 lei → Acasă shows 10.000 lei.
    - Future feature (planned): an **account switcher** on Acasă. Viewing another account
@@ -105,7 +105,7 @@ Newest at the bottom of each section.
 - **Onboarding** appears on a fresh install (no accounts, not completed): name → accounts
   (cash, bank = primary, credit card) → optional monthly budget.
 
-## Product decisions (from Ionuț, 2026-11-26, after Milestone 5)
+## Product decisions (from the owner, 2026-11-26, after Milestone 5)
 
 - **No receipt photos.** Transactions keep only written notes. Done 2026-11-27: the camera
   button, receipt chip, `expo-image-picker` and its camera/photo permissions are gone. The
@@ -400,3 +400,16 @@ Newest at the bottom of each section.
   Without any salary the months are calendar months.
 - Tranzacții shows the month's days under its name when it does not follow the calendar
   ("29 dec – 17 feb"). The app opens on the current salary month.
+
+## Google Play release (2026-11-30)
+
+- Free, no ads and no analytics at launch; everything stays on the phone (Data safety: no data
+  collected). Target audience 18+. See `docs/PLAY_STORE.md` for the full checklist, listing
+  texts and the plan for adding a single AdMob banner later (with GDPR consent).
+- Release builds are signed with an upload key kept outside the repository
+  (`~/.coiny/upload-keystore.properties`, read by the `plugins/withReleaseSigning.js` config
+  plugin); without it they fall back to the debug key.
+- Removed permissions the app does not need: storage read/write (files go through the system
+  picker and share sheet) and the Firebase cloud-messaging receive permission (notifications
+  are local only).
+- Privacy policy: `docs/privacy-policy.html` (Romanian + English), to be hosted at a public URL.

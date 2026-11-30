@@ -62,7 +62,7 @@ describe('transfer sign rules (overview from the current account)', () => {
     expect(netTotal(day, overview)).toBe(-77400);
   });
 
-  it('Venituri/Cheltuieli exclude transfers; Sold includes them by default', () => {
+  it('income/expenses exclude transfers; the balance includes them by default', () => {
     const s = summarize([income, expense, toSavings], overview);
     expect(s).toEqual({ income: 3520000, expenses: 7500, transfersNet: -50000, balance: 3462500 });
     expect(summarize([income, expense, toSavings], overview, false).balance).toBe(3512500);
@@ -117,7 +117,7 @@ describe('balances', () => {
 });
 
 describe('budgets', () => {
-  it('monthly budget progress like Acasă', () => {
+  it('monthly budget progress like Home', () => {
     const p = budgetProgress(78090, 250000);
     expect(p.percent).toBe(31);
     expect(p.remaining).toBe(171910);

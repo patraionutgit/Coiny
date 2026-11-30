@@ -11,18 +11,18 @@ import { accountPeriodFlows, categoryTotals, kindTotal, periodSummary } from '@/
 import { listTransactions, rowTitle } from '@/repositories/transactions';
 
 /**
- * Everything Acasă shows for a month, read in one go.
+ * Everything the Home screen shows for a month, read in one go.
  *
  * The hero and the recent list follow the viewed account (`accountId`, or the primary one
  * when null or no longer available). Transfers are stored once and signed from the viewed
- * account: the ING → Economii transfer is −500 on ING and +500 on Economii. Budget, top
+ * account: the ING → savings transfer is −500 on ING and +500 on savings. Budget, top
  * categories and the insight stay about all spending.
  *
  * A month that has not started yet is shown as a forecast: everything already planned for it
  * (installments, a salary dated the 1st). Otherwise nothing dated after today counts here
  * (balance, tiles, budget, top categories, recent):
  * installments or recurring payments already written for later in the month show on
- * Tranzacții at their date, but Acasă is about where the money stands now.
+ * Transactions at their date, but Home is about where the money stands now.
  */
 export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = null) {
   const settings = getSettings(db);
@@ -45,14 +45,14 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
   const view: View = onPrimary
     ? { kind: 'overview', perspectiveAccountId: primary?.id ?? '' }
     : { kind: 'account', accountId: viewed.id };
-  const summary = periodSummary(db, range, view, settings.includeTransfersInSold);
-  // The primary account's tiles are the month's Venituri / Cheltuieli (as on Tranzacții);
+  const summary = periodSummary(db, range, view, settings.includeTransfersInBalance);
+  // The primary account's tiles are the month's income / expenses (as on Transactions);
   // another account's tiles are what went into and out of it, transfers included.
   const flows = onPrimary
     ? { moneyIn: summary.income, moneyOut: summary.expenses }
     : accountPeriodFlows(db, range, viewed.id);
 
-  // Spending against income (all accounts), for the "Cheltuit din venituri" card, the
+  // Spending against income (all accounts), for the "spent of income" card, the
   // categories' share of income and the insights.
   const income = kindTotal(db, range, 'income');
   const days = Math.max(1, diffDays(range.start, range.end));
@@ -69,7 +69,7 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     .filter((t) => t.type === 'expense')
     .sort((a, b) => b.amount - a.amount)[0];
   const previousTotals = categoryTotals(db, previous, 'expense');
-  // "Mai urmează": expenses already planned for the rest of this month (not counted yet).
+  // Still to come ("Mai urmează"): expenses already planned for the rest of this month (not counted yet).
   const upcomingExpenses = forecast ? 0 : kindTotal(db, { start: tomorrow, end: fullMonth.end }, 'expense');
 
   return {
@@ -77,11 +77,11 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     accounts,
     viewed,
     onPrimary,
-    /** The account's running balance (all time, up to now), as on Conturi. */
+    /** The account's running balance (all time, up to now), as on Accounts. */
     balance: viewed?.balance ?? 0,
     /**
-     * The month's own result, shown big on Acasă: Venituri − Cheltuieli of the shown month (the
-     * same "Sold" as on Tranzacții); for another account, what came in minus what went out.
+     * The month's own result, shown big on Home: income − expenses of the shown month (the
+     * same balance as on Transactions); for another account, what came in minus what went out.
      */
     monthBalance: onPrimary ? summary.balance : flows.moneyIn - flows.moneyOut,
     month,
@@ -89,7 +89,7 @@ export function loadHome(db: AppDb, month: MonthKey, accountId: string | null = 
     forecast,
     flows,
     budget: budgetStatusFor(db, range, null, monthStart),
-    /** Expenses as a share of income ("bugetul" is what came in this month). */
+    /** Expenses as a share of income (the budget is what came in this month). */
     spending: {
       income,
       spent: expensesTotal,

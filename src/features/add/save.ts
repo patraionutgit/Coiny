@@ -36,7 +36,7 @@ export function checkDraft(draft: Draft): SaveCheck {
   };
 }
 
-/** "Cheltuială salvată · 45,50 lei · Mâncare › Prânz · Lidl" */
+/** Toast after saving, e.g. "Cheltuială salvată · 45,50 lei · Mâncare › Prânz · Lidl". */
 export function savedMessage(input: TransactionInput, categoryText: string | null, edited: boolean): string {
   const head = edited ? t('add.updated') : t(`add.saved.${input.type}`);
   return [head, formatMoney(input.amount), categoryText, input.vendorName].filter(Boolean).join(' · ');

@@ -19,7 +19,7 @@ type AccountProps = {
   disabledId?: string | null;
   onSelect: (id: string) => void;
   onClose: () => void;
-  /** Shows "+ Cont nou" under the list. */
+  /** Shows a "+ new account" button under the list. */
   onNewAccount?: () => void;
 };
 

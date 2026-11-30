@@ -23,7 +23,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 import { ToastProvider } from '@/ui/Toast';
 
-/** Applies the theme chosen in Setări (Sistem / Luminos / Întunecat). */
+/** Applies the theme chosen in Settings (system, light or dark). */
 function ThemedApp({ children }: { children: React.ReactNode }) {
   const mode = useDbQuery((d) => getSettings(d).theme);
   const reminderTime = useDbQuery((d) => getSettings(d).reminderTime);

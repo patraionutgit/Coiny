@@ -1,7 +1,7 @@
 /**
  * Demo data that reproduces the approved mock-ups (spec section 7.10), "as of" 26 Nov 2026.
- * Totals: Venituri 35.200; Cheltuieli 780,90; Patrimoniu net 34.419,10
- * (Active 35.093,60, Datorii 674,50); Mâncare 240,50 in 3 transactions; 25 nov = −774 lei.
+ * Totals: income 35.200; expenses 780,90; net worth 34.419,10 (assets 35.093,60,
+ * debts 674,50); food ("Mâncare") 240,50 in 3 transactions; 25 Nov = −774 lei.
  */
 import { sql } from 'drizzle-orm';
 
@@ -27,7 +27,7 @@ function groupId(db: AppDb, type: AccountGroupType): string {
   return row.id;
 }
 
-/** "Mâncare" or "Mâncare › Prânz" (expense), "income:Salariu" (income). */
+/** Category key: "Mâncare" or "Mâncare › Prânz" for expenses, "income:Salariu" for incomes. */
 function categoryId(db: AppDb, path: string): string {
   const income = path.startsWith('income:');
   const [parentName = '', subName] = path.replace('income:', '').split(' › ');
@@ -50,7 +50,7 @@ function categoryId(db: AppDb, path: string): string {
   return sub.id;
 }
 
-/** Monthly expense history Apr–Oct 2026 (Mâncare amounts and monthly totals from the spec). */
+/** Monthly expense history Apr–Oct 2026 (food amounts and monthly totals from the spec). */
 const HISTORY: { month: number; food: number; total: number }[] = [
   { month: 4, food: 410, total: 900 },
   { month: 5, food: 380, total: 880 },
@@ -141,8 +141,8 @@ export function seedDemo(db: AppDb): void {
       expense(h.food * 0.6, 'Mâncare › Cumpărături', ing, day(5), grocers[i % grocers.length]);
       expense(h.food * 0.4, 'Mâncare › În oraș', ing, day(18));
       if (h.month === 10) {
-        // October is split so the Acasă insight compares like-for-like categories
-        // (Mâncare −22% is the largest change; Transport −18% as in the mock-up).
+        // October is split so the Home insight compares like-for-like categories
+        // (food −22% is the largest change; Transport −18% as in the mock-up).
         expense(63.4, 'Transport › Combustibil', ing, day(8));
         expense(170, 'Haine', ing, day(14));
         expense(130, 'Cadouri', ing, day(20));

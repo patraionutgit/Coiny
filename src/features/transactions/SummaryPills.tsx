@@ -7,7 +7,7 @@ import { Pill } from '@/ui/Chip';
 import { Text } from '@/ui/Text';
 import { spacing } from '@/ui/tokens';
 
-/** Venituri / Cheltuieli / Sold for the shown month. */
+/** Income / expenses / balance pills for the shown month. */
 export function SummaryPills({ summary }: { summary: Summary }) {
   const items = [
     { label: t('summary.income'), value: summary.income, color: 'incomeText' as const },

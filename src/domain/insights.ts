@@ -40,7 +40,7 @@ export function biggestChange(
   return categoryChanges(current, previous)[0] ?? null;
 }
 
-/** One card of the Acasă insights carousel; the UI turns it into a sentence. */
+/** One card of the Home insights carousel; the UI turns it into a sentence. */
 export type HomeInsight =
   | { kind: 'pace'; spent: Bani; previousToDate: Bani; percent: number; direction: 'less' | 'more' }
   | { kind: 'category'; name: string; percent: number; direction: 'less' | 'more' }

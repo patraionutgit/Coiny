@@ -9,7 +9,7 @@ describe('months that start on the salary day', () => {
     expect(monthRange({ year: 2026, month: 11 }, months)).toEqual({ start: '2026-10-26', end: '2026-11-30' });
   });
 
-  it('the move to the 18th: Ianuarie runs until the first salary on the 18th', () => {
+  it('the move to the 18th: January runs until the first salary on the 18th', () => {
     expect(monthRange({ year: 2027, month: 1 }, months)).toEqual({ start: '2026-12-29', end: '2027-02-18' });
     expect(monthRange({ year: 2027, month: 2 }, months)).toEqual({ start: '2027-02-18', end: '2027-03-18' });
   });

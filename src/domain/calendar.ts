@@ -1,4 +1,4 @@
-/** Month grid and per-day totals for the Calendar view of Tranzacții. */
+/** Month grid and per-day totals for the Calendar view of Transactions. */
 import { addDays, datePart, diffDays, weekday, type LocalDate, type LocalDateTime } from './dates';
 import type { Bani } from './money';
 import type { DateRange } from './periods';

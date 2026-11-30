@@ -22,10 +22,10 @@ import type { HomeInsight } from '@/domain/insights';
 import type { HomeData } from './homeData';
 
 /**
- * Gradient hero card: the shown month's result (Venituri − Cheltuieli) for the viewed account,
+ * Gradient hero card: the shown month's result (income − expenses) for the viewed account,
  * its total balance underneath, and the month's tiles. With more than one
- * account, the title opens the account switcher. The tiles open Tranzacții filtered to that
- * side; the rest of the card opens Tranzacții.
+ * account, the title opens the account switcher. The tiles open Transactions filtered to that
+ * side; the rest of the card opens Transactions.
  */
 export function HeroCard({
   data,

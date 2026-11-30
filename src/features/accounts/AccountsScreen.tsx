@@ -188,7 +188,7 @@ function AccountCard({ account }: { account: AccountCardData }) {
   );
 }
 
-/** Conturi: net worth card and grouped accounts. */
+/** Accounts screen: net worth card and grouped accounts. */
 export function AccountsScreen() {
   const [showHidden, setShowHidden] = useState(false);
   const data = useDbQuery((d) => loadAccounts(d, showHidden));

@@ -67,7 +67,7 @@ function flatten(items: TransactionListItem[]): ListEntry[] {
   return entries;
 }
 
-/** Tranzacții: month switcher, summary pills, transactions grouped by day with swipe actions. */
+/** Transactions screen: month switcher, summary pills, transactions grouped by day with swipe actions. */
 export function TransactionsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -88,7 +88,7 @@ export function TransactionsScreen() {
     const primary = getPrimaryAccount(d);
     const view: TxnView = { kind: 'overview', perspectiveAccountId: primary?.id ?? '' };
     const startDay = monthStartOf(d);
-    // Lunar shows the whole year of the shown month; a search looks through every month.
+    // The monthly view shows the whole year of the shown month; a search looks through every month.
     const range = allMonths
       ? { start: '0000-01-01', end: '9999-12-31' }
       : segment === 'monthly'
@@ -99,7 +99,7 @@ export function TransactionsScreen() {
         : monthRange(month, startDay);
     const all = listTransactions(d, { range, view });
     const items = filtering ? all.filter((item) => matchesFilter(item, filter)) : all;
-    // In the month (or year) that contains today, what is dated after today is "Urmează": it
+    // In the month (or year) that contains today, what is dated after today is upcoming: it
     // is listed apart and is not counted as spent yet. A month still to come is all planned
     // and is shown in full; a search shows everything.
     const today = datePart(nowLocal());
@@ -118,7 +118,7 @@ export function TransactionsScreen() {
       });
       return {
         month: key,
-        summary: summarize(inMonth, view, settings.includeTransfersInSold),
+        summary: summarize(inMonth, view, settings.includeTransfersInBalance),
         count: inMonth.length,
       };
     });
@@ -127,11 +127,11 @@ export function TransactionsScreen() {
       weekStart: settings.weekStart,
       monthRows: segment === 'monthly' ? monthRows : [],
       summary: filtering
-        ? summarize(past, view, settings.includeTransfersInSold)
-        : periodSummary(d, countedRange, view, settings.includeTransfersInSold),
+        ? summarize(past, view, settings.includeTransfersInBalance)
+        : periodSummary(d, countedRange, view, settings.includeTransfersInBalance),
       upcoming: {
         count: upcoming.length,
-        ...summarize(upcoming, view, settings.includeTransfersInSold),
+        ...summarize(upcoming, view, settings.includeTransfersInBalance),
       },
       /** The calendar shows every day of the month, planned ones included. */
       items,

@@ -110,7 +110,7 @@ export function restoreTransaction(db: AppDb, id: string): void {
   db.update(transactions).set({ deletedAt: null, updatedAt: nowUtc() }).where(eq(transactions.id, id)).run();
 }
 
-/** "Copiază pe altă zi": new row on `targetDate`, same time and fields, no receipt. */
+/** Copy to another day: new row on `targetDate`, same time and fields, no receipt. */
 export function copyTransactionToDate(db: AppDb, id: string, targetDate: LocalDate): string {
   const original = getTransaction(db, id);
   if (!original) throw new TransactionValidationError(`Transaction ${id} not found`);
@@ -282,7 +282,7 @@ export function groupByDay(items: readonly TransactionListItem[]): DayGroup[] {
   return groups;
 }
 
-/** "Urmează": dated after today, so not spent (or received) yet. */
+/** Upcoming: dated after today, so not spent (or received) yet. */
 export function isUpcoming(item: { occurredAt: LocalDateTime }, today: LocalDate): boolean {
   return datePart(item.occurredAt) > today;
 }

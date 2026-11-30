@@ -41,7 +41,7 @@ function Figures({ summary, strong }: { summary: Summary; strong?: boolean }) {
   );
 }
 
-/** Lunar: one row per month of the year (Sold, with Venituri / Cheltuieli), then the year total. */
+/** Monthly view: one row per month of the year (balance, with income / expenses), then the year total. */
 export function MonthlyView({ rows, current, onOpen }: Props) {
   const { colors } = useTheme();
   const year = rows.reduce<Summary>(

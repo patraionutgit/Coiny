@@ -17,7 +17,7 @@ type Props = {
   month: MonthKey;
   onShift: (delta: number) => void;
   compact?: boolean;
-  /** Year mode (Lunar view): shows "2026" and the arrows move by a year. */
+  /** Year mode (monthly view): shows "2026" and the arrows move by a year. */
   yearOnly?: boolean;
   /** When set, tapping the title opens a picker with the 12 months and a year switcher. */
   onSelect?: (month: MonthKey) => void;
@@ -36,7 +36,7 @@ function spanLabel(range: DateRange): string {
   return `${show(range.start)} – ${show(addDays(range.end, -1))}`;
 }
 
-/** "Alege luna": year ‹ 2026 › and a 3 × 4 grid of months; tapping one selects it. */
+/** Month picker: year ‹ 2026 › and a 3 × 4 grid of months; tapping one selects it. */
 export function MonthPickerSheet({
   visible,
   month,

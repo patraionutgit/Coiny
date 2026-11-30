@@ -27,8 +27,8 @@ type Props = {
 };
 
 /**
- * One transaction row inside the day card. Tap opens it (Copiază / Șterge are there too);
- * long-press offers Copiază / Șterge directly. No swipe, so scrolling never gets caught by a row.
+ * One transaction row inside the day card. Tap opens it (copy / delete are there too);
+ * long-press offers copy / delete directly. No swipe, so scrolling never gets caught by a row.
  */
 export function TransactionRow({ item, first, last, highlighted, onCopy, onDelete, onEdit }: Props) {
   const { colors } = useTheme();

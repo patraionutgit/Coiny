@@ -85,8 +85,9 @@ describe('import from Money Manager', () => {
         { name: 'Bonuri', count: 1, suggested: null },
       ],
     });
-    // New: Mâncare și cumparaturi + Restaurante, Curent under the existing Casă, Dentist under
-    // the existing Sănătate. Salariu, Casă and Sănătate exist (diacritics-insensitive).
+    // New categories: "Mâncare și cumparaturi" with "Restaurante", "Curent" under the existing
+    // "Casă", "Dentist" under the existing "Sănătate". Salary, home and health already exist
+    // (matched diacritics-insensitively).
     expect(plan.newCategories).toBe(4);
   });
 

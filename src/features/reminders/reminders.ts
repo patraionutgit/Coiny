@@ -25,7 +25,7 @@ export async function allowNotifications(): Promise<boolean> {
 }
 
 /**
- * Replaces the daily "Memento" with one at `time` ("21:00"), or removes it when null.
+ * Replaces the daily reminder with one at `time` ("21:00"), or removes it when null.
  * Safe to call on every app start.
  */
 let queue: Promise<void> = Promise.resolve();

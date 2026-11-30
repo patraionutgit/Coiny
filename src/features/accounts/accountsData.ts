@@ -22,7 +22,7 @@ export type AccountGroupData = {
   accounts: AccountCardData[];
 };
 
-/** Conturi: net worth (with a 6-month trend), accounts grouped with their totals. */
+/** Accounts screen: net worth (with a 6-month trend), accounts grouped with their totals. */
 export function loadAccounts(db: AppDb, showHidden: boolean) {
   const today = datePart(nowLocal());
   const all = listAccountsWithBalances(db);

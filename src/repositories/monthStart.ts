@@ -8,8 +8,8 @@ import { salaryMonths, type MonthStart } from '@/domain/periods';
 import { getSettings } from './settings';
 
 /**
- * The income category whose transactions start a month: the one chosen in Setări, else the
- * income category named "Salariu".
+ * The income category whose transactions start a month: the one chosen in Settings, else the
+ * income category named "Salariu" (salary).
  */
 export function salaryCategoryId(db: AppDb): string | null {
   const chosen = getSettings(db).salaryCategoryId;
@@ -45,8 +45,8 @@ export function salaryDates(db: AppDb, categoryId: string): string[] {
 }
 
 /**
- * How months are cut: from the salary days when "Luna începe la salariu" is on (and a salary
- * category exists), else from the fixed start day.
+ * How months are cut: from the salary days when the "month starts on salary day" setting is on
+ * (and a salary category exists), else from the fixed start day.
  */
 export function monthStartOf(db: AppDb): MonthStart {
   const settings = getSettings(db);

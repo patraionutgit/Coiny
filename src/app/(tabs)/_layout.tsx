@@ -27,7 +27,7 @@ export default function TabsLayout() {
         <BottomNav
           {...props}
           onTabPress={(name) => {
-            // Tapping Acasă or Tranzacții (also when already there) brings back the current month.
+            // Tapping Home or Transactions (also when already there) brings back the current month.
             if (name === 'index' || name === 'transactions')
               usePeriod.getState().resetToToday(monthStartOf(db));
           }}

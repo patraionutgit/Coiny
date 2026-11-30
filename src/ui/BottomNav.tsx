@@ -18,14 +18,14 @@ const tabs: Record<string, { label: StringKey; icon: LucideIcon }> = {
 
 const FAB_SIZE = 58;
 
-/** Bottom navigation: Acasă, Tranzacții, raised +, Statistici, Conturi. */
+/** Bottom navigation: Home, Transactions, raised +, Stats, Accounts. */
 export function BottomNav({
   state,
   navigateToTab,
   insets,
   onTabPress,
 }: BottomTabBarProps & {
-  /** Called before switching, with the tab name (Acasă resets to the current month). */
+  /** Called before switching, with the tab name (Home resets to the current month). */
   onTabPress?: (name: string) => void;
 }) {
   const { colors } = useTheme();

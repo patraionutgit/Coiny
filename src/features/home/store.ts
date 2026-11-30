@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /**
- * The account Acasă is showing. null = the primary current account (the default on every
+ * The account the Home screen is showing. null = the primary current account (the default on every
  * launch); the switcher picks another one for the rest of the session.
  */
 export const useHomeAccount = create<{

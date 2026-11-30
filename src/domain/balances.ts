@@ -20,7 +20,7 @@ export function accountBalance(initialBalance: Bani, flows: AccountFlows = NO_FL
 
 export type NetWorth = { assets: Bani; liabilities: Bani; net: Bani };
 
-/** Active = Σ positive balances; Datorii = Σ |negative balances|; Patrimoniu net = Σ balances. */
+/** Assets = Σ positive balances; debts = Σ |negative balances|; net worth = Σ balances. */
 export function netWorth(balances: readonly Bani[]): NetWorth {
   let assets = 0;
   let liabilities = 0;

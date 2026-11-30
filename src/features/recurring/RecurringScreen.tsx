@@ -58,7 +58,7 @@ function Amount({ item }: { item: RecurringItem }) {
   );
 }
 
-/** Tranzacții recurente: monthly cost, the next 30 days, and every active series. */
+/** Recurring transactions screen: monthly cost, the next 30 days, and every active series. */
 export function RecurringScreen() {
   const { colors } = useTheme();
   const today = datePart(nowLocal());

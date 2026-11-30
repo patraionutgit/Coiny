@@ -94,7 +94,7 @@ export function categoryAffinity(db: AppDb, categoryId: string): CategoryAffinit
 }
 
 /**
- * Suggestions for the Vânzător field. The category comes first and suggests the vendor:
+ * Suggestions for the vendor field. The category comes first and suggests the vendor:
  * with a category chosen, the empty field shows the vendors used with it (none if it has no
  * history); without one, the overall top 3. While typing, up to 5 matches, the category's
  * vendors first.

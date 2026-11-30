@@ -74,7 +74,7 @@ export function sumBani(amounts: readonly Bani[]): Bani {
   return total;
 }
 
-/** Romanian count phrase: 1 leu, 2 lei, 20 de lei, 101 lei, 120 de lei. */
+/** Amount with the Romanian unit word: 1 leu, 2 lei, 20 de lei, 101 lei, 120 de lei. */
 function countPhrase(n: number, one: string, many: string): string {
   if (n === 1) return `1 ${one}`;
   const rem = n % 100;
@@ -82,7 +82,7 @@ function countPhrase(n: number, one: string, many: string): string {
   return `${n} ${needsDe ? 'de ' : ''}${many}`;
 }
 
-/** Screen-reader text: −4550 → "minus 45 de lei și 50 de bani". */
+/** Screen-reader text in Romanian: −4550 → "minus 45 de lei și 50 de bani". */
 export function spokenMoney(amount: Bani): string {
   assertBani(amount);
   const abs = Math.abs(amount);

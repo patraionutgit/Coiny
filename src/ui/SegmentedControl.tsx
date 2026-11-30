@@ -17,11 +17,11 @@ type Props<T extends string> = {
   segments: Segment<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Called when a disabled segment is tapped (e.g. to show "În curând"). */
+  /** Called when a disabled segment is tapped (e.g. to show "coming soon"). */
   onDisabledPress?: (value: T) => void;
 };
 
-/** Grey track with a white active segment (Listă · Calendar · Lunar, Cheltuieli | Venituri). */
+/** Grey track with a white active segment (list · calendar · monthly, expenses | income). */
 export function SegmentedControl<T extends string>({ segments, value, onChange, onDisabledPress }: Props<T>) {
   const { colors } = useTheme();
   return (

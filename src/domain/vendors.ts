@@ -1,8 +1,8 @@
-/** Vendor (Vânzător) name matching: case- and diacritics-insensitive. */
+/** Vendor name matching: case- and diacritics-insensitive. */
 
 export type VendorLike = { name: string; useCount: number; lastUsedAt?: string | null };
 
-/** "Mega Image" → "mega image", "Ștefan" → "stefan". */
+/** Lower-cases and strips diacritics: "Mega Image" → "mega image", "Ștefan" → "stefan". */
 export function normalizeName(name: string): string {
   return name
     .normalize('NFD')

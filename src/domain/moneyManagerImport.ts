@@ -72,11 +72,14 @@ export type ParsedImport = {
   skipped: number;
 };
 
-/** English defaults of the old app, in Romanian like the rest of Coiny. */
+/** The old app's English default categories, renamed to Coiny's Romanian ones. */
 const RENAMES: Record<string, string> = { Other: 'Altele', Salary: 'Salariu' };
 const DEFAULT_EMOJI: Record<string, string> = { Altele: '📦', Salariu: '💰' };
 
-/** "🧘🏼 Sănătate" → { emoji: "🧘🏼", name: "Sănătate" }; "Other" → { emoji: "📦", name: "Altele" }. */
+/**
+ * Splits the emoji from the name: "🧘🏼 Sănătate" → { emoji: "🧘🏼", name: "Sănătate" };
+ * "Other" → { emoji: "📦", name: "Altele" }.
+ */
 export function splitEmojiName(text: string): ImportedCategory {
   const trimmed = text.trim();
   const match = /^((?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Emoji_Component}|‍|️)+)\s*(.*)$/u.exec(

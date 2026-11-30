@@ -64,7 +64,7 @@ export type RuleSchedule = {
   frequency: Frequency;
   /** Next occurrence not created yet (null = finished). */
   nextRunAt: LocalDate | null;
-  /** Total number of occurrences, the first included ("în 6 rate"); null = no limit. */
+  /** Total number of occurrences, the first included (e.g. 6 installments); null = no limit. */
   installmentsTotal: number | null;
   /** Last allowed date, inclusive; null = no end. */
   endDate: LocalDate | null;
@@ -130,7 +130,7 @@ const PER_YEAR: Record<Frequency, number> = {
   yearly: 1,
 };
 
-/** Average cost per month of a recurring amount (Lunar: 49 lei; Anual: 120 lei → 10 lei/lună). */
+/** Average cost per month of a recurring amount (monthly 49 lei → 49 lei; yearly 120 lei → 10 lei). */
 export function monthlyEquivalent(amount: Bani, frequency: Frequency): Bani {
   return Math.round((amount * PER_YEAR[frequency]) / 12);
 }

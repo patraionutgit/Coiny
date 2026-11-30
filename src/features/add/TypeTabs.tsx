@@ -8,7 +8,7 @@ import { radius } from '@/ui/tokens';
 
 const TYPES: TransactionType[] = ['expense', 'income', 'transfer'];
 
-/** Cheltuială | Venit | Transfer, the active segment filled red / green / blue. */
+/** Expense | Income | Transfer tabs, the active segment filled red / green / blue. */
 export function TypeTabs({
   value,
   onChange,

@@ -22,7 +22,7 @@ type Props = {
   onPress?: () => void;
   /** Error text under the amount (replaces the calculator result). */
   error?: string | null;
-  /** Hint line under the amount when there is no operation (transfer "Sold după"). */
+  /** Hint line under the amount when there is no operation (the transfer's balance-after line). */
   hint?: string | null;
 };
 

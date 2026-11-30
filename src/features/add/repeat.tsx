@@ -16,7 +16,7 @@ export const frequencyLabel = (f: Frequency) => t(`repeat.${f}`);
 
 const INSTALLMENTS = [null, 3, 6, 12, 24] as const;
 
-/** Pill text: "Nu se repetă", "Lunar", "Lunar · 6 rate". */
+/** Pill text, e.g. "Nu se repetă" (does not repeat), "Lunar" (monthly), "Lunar · 6 rate". */
 export function repeatLabel(frequency: Frequency | null, installments: number | null): string {
   if (!frequency) return t('add.noRepeat');
   const base = frequencyLabel(frequency);
@@ -31,7 +31,7 @@ type ChooseProps = {
   onClose: () => void;
 };
 
-/** "Repetare" sheet for a new transaction: frequency list + optional number of installments. */
+/** Repeat sheet for a new transaction: frequency list + optional number of installments. */
 export function RepeatSheet({ visible, frequency, installments, onChange, onClose }: ChooseProps) {
   const { colors } = useTheme();
   const options: (Frequency | null)[] = [null, ...FREQUENCIES];
@@ -105,7 +105,7 @@ export function RepeatSheet({ visible, frequency, installments, onChange, onClos
   );
 }
 
-/** For a transaction that belongs to a series: shows the rule and offers "Oprește repetarea". */
+/** For a transaction that belongs to a series: shows the rule and offers to stop repeating. */
 export function SeriesSheet({
   ruleId,
   visible,

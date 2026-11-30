@@ -20,7 +20,7 @@ export type Draft = {
   occurredAt: LocalDateTime;
   vendor: string;
   note: string;
-  /** New transactions only: repeat it (null = Nu se repetă). */
+  /** New transactions only: repeat it (null = does not repeat). */
   repeat: Frequency | null;
   installments: number | null;
   /** Editing a transaction created by a recurring rule. */
@@ -32,7 +32,7 @@ type Actions = {
   set: (patch: Partial<Draft>) => void;
   press: (key: KeypadKey) => void;
   setType: (type: TransactionType) => void;
-  /** After "Salvează și adaugă": clears amount, category, vendor and note; keeps account and date. */
+  /** After "save and add another": clears amount, category, vendor and note; keeps account and date. */
   clearForNext: () => void;
 };
 

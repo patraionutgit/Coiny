@@ -20,7 +20,7 @@ export function findCategory(tree: readonly CategoryNode[], id: string | null) {
   return null;
 }
 
-/** "🍜 Mâncare › Prânz" style label parts. */
+/** Label parts in the style "🍜 Mâncare › Prânz". */
 export function categoryLabel(tree: readonly CategoryNode[], id: string | null) {
   const found = findCategory(tree, id);
   if (!found) return null;
@@ -36,7 +36,10 @@ export function categoryLabel(tree: readonly CategoryNode[], id: string | null) 
 
 type FieldProps = { tree: readonly CategoryNode[]; value: string | null; open: boolean; onPress: () => void };
 
-/** Field row: icon tile + "Categorie" + value or "Alege categorie" + chevron. Accent ring while the picker is open. */
+/**
+ * Field row: icon tile + "Category" label + value or a "choose a category" placeholder + chevron.
+ * Accent ring while the picker is open.
+ */
 export function CategoryField({ tree, value, open, onPress }: FieldProps) {
   const { colors, tileColor } = useTheme();
   const label = categoryLabel(tree, value);
@@ -97,7 +100,7 @@ type PickerProps = {
   onEdit: () => void;
 };
 
-/** Two-column picker: top-level categories on the left, subcategories ("Doar X" first) on the right. */
+/** Two-column picker: top-level categories on the left, subcategories ("parent only" first) on the right. */
 export function CategoryPicker({ tree, value, onChoose, onClose, onEdit }: PickerProps) {
   const { colors } = useTheme();
   const selected = findCategory(tree, value);

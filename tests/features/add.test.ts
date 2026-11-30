@@ -89,7 +89,7 @@ describe('draft store', () => {
     expect(useDraft.getState().expr).toBe('45,50');
   });
 
-  it('"Salvează și adaugă" keeps account and date', () => {
+  it('save and add another keeps account and date', () => {
     useDraft.getState().clearForNext();
     expect(useDraft.getState()).toMatchObject({
       expr: '',

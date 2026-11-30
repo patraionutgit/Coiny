@@ -30,14 +30,14 @@ export const lightColors = {
   divider: '#F2F4F7',
   /** Sheet grab handle, dashed outlines. */
   grabber: '#D0D5DD',
-  /** Track behind the Cheltuială / Venit / Transfer tabs. */
+  /** Track behind the expense / income / transfer tabs. */
   segmentTrack: '#E9EBF1',
   /** Selected segment of a SegmentedControl. */
   segmentActive: '#FFFFFF',
   expenseSoft: '#FDECEC',
   incomeSoft: '#E3F8EE',
   transferSoft: '#E4EFFF',
-  /** Action text on the dark toast ("Anulează"). */
+  /** Action text on the dark toast (e.g. undo). */
   toastAction: '#B7AEFA',
 } as const;
 

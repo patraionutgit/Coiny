@@ -19,7 +19,7 @@ beforeEach(async () => {
   seedDefaults(db);
 });
 
-it('Acasă ignores transactions dated after today', () => {
+it('Home ignores transactions dated after today', () => {
   const bank = listGroups(db).find((g) => g.type === 'bank')!.id;
   const account = createAccount(db, {
     groupId: bank,

@@ -51,7 +51,7 @@ export function Chip({ label, selected, onPress, tone = 'dark', left }: ChipProp
   );
 }
 
-/** Small read-only pill: label on top, value below (summary pills on Tranzacții). */
+/** Small read-only pill: label on top, value below (summary pills on Transactions). */
 export function Pill({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   return (

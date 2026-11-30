@@ -43,7 +43,7 @@ const shortDate = (d: LocalDate) => {
   return `${day} ${monthShort(month)}`;
 };
 
-/** Statistici: period chips, expense/income toggle, donut, category list, change vs last month. */
+/** Stats screen: period chips, expense/income toggle, donut, category list, change vs last month. */
 export function StatsScreen() {
   const { tileColor } = useTheme();
   const { month, shift } = usePeriod();

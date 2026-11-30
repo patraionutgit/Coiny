@@ -33,7 +33,7 @@ export function useToast() {
   return useContext(ToastContext);
 }
 
-/** Dark toast at the top of the screen, optionally with an action (e.g. "Anulează"). */
+/** Dark toast at the top of the screen, optionally with an action (e.g. undo). */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

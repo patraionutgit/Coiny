@@ -1,4 +1,4 @@
-/** Search and filters for the Tranzacții list (in memory: a person's transactions are few). */
+/** Search and filters for the Transactions list (in memory: a person's transactions are few). */
 import { formatMoney, parseMoney, type Bani } from './money';
 import type { TransactionType } from './transfers';
 import { normalizeName } from './vendors';

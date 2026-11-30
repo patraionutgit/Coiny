@@ -201,8 +201,8 @@ export function SettingsScreen() {
           <SwitchRow
             label={t('settings.transfersInSold')}
             hint={t('settings.transfersInSoldHint')}
-            value={settings.includeTransfersInSold}
-            onChange={(v) => setSetting(db, 'includeTransfersInSold', v)}
+            value={settings.includeTransfersInBalance}
+            onChange={(v) => setSetting(db, 'includeTransfersInBalance', v)}
           />
         </Section>
         <Section title={t('settings.appearance')}>

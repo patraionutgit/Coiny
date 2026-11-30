@@ -38,7 +38,7 @@ function useBarColor() {
     b.status === 'over' ? colors.expense : b.status === 'warning' ? colors.warning : colors.income;
 }
 
-/** "Rămași 359,50 lei" / "Depășit cu 49 lei". */
+/** Remaining or over-budget text, e.g. "Rămași 359,50 lei" / "Depășit cu 49 lei". */
 function Remaining({ b }: { b: BudgetStatusWithCarry }) {
   return b.remaining >= 0 ? (
     <Text variant="caption" color="textMuted">
@@ -53,7 +53,7 @@ function Remaining({ b }: { b: BudgetStatusWithCarry }) {
 
 type Editing = { categoryId: string | null; name: string };
 
-/** Amount + rollover editor for one budget, with "Șterge bugetul". */
+/** Amount + rollover editor for one budget, with a delete-budget button. */
 function BudgetEditor({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { colors } = useTheme();
   const existing = getBudget(db, editing.categoryId);
@@ -126,7 +126,7 @@ function BudgetEditor({ editing, onClose }: { editing: Editing; onClose: () => v
   );
 }
 
-/** Bugete: overall monthly budget and one card per category budget. */
+/** Budgets screen: overall monthly budget and one card per category budget. */
 export function BudgetsScreen() {
   const { colors, tileColor } = useTheme();
   const barColor = useBarColor();

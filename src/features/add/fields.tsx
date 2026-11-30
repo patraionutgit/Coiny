@@ -66,7 +66,7 @@ type VendorProps = {
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-/** "Vânzător (opțional)" with a clear button and suggestion chips (hidden once there is text). */
+/** Optional vendor field with a clear button and suggestion chips (hidden once there is text). */
 export function VendorField({ value, onChange, suggestions, inputRef }: VendorProps) {
   const { colors } = useTheme();
   const showChips = value.trim() === '' && suggestions.length > 0;

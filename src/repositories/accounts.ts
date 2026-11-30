@@ -161,7 +161,7 @@ export function accountBalanceOf(db: AppDb, id: string, asOf: LocalDateTime = no
   return accountBalance(account.initialBalance, accountFlows(db, asOf).get(id));
 }
 
-/** Patrimoniu net over accounts included in totals. */
+/** Net worth over accounts included in totals. */
 export function netWorthOf(db: AppDb, asOf: LocalDateTime = nowLocal()): NetWorth {
   return netWorth(
     listAccountsWithBalances(db, asOf)

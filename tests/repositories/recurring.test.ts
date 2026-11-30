@@ -51,7 +51,7 @@ const dates = () =>
     .sort();
 
 describe('recurring transactions', () => {
-  it('saves the first transaction and writes the next month ahead, as "Urmează"', () => {
+  it('saves the first transaction and writes the next month ahead, as upcoming', () => {
     const id = netflix('2026-11-03T20:00');
     expect(getTransaction(db, id)?.recurringRuleId).toBeTruthy();
     expect(dates()).toEqual(['2026-11-03T20:00', '2026-12-03T20:00']);

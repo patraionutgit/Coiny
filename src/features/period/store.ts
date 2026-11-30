@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { datePart, nowLocal } from '@/domain/dates';
 import { addMonths, monthOf, type MonthKey, type MonthStart } from '@/domain/periods';
 
-/** The month shown on Acasă, Tranzacții and Statistici (shared, so switching tabs keeps it). */
+/** The month shown on Home, Transactions and Stats (shared, so switching tabs keeps it). */
 export const usePeriod = create<{
   month: MonthKey;
   setMonth: (month: MonthKey) => void;

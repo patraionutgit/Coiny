@@ -95,20 +95,20 @@ export function monthShort(month: number): string {
   return MONTHS_SHORT[month - 1] ?? '';
 }
 
-/** "Noiembrie 2026" */
+/** Month title in Romanian, e.g. "Noiembrie 2026". */
 export function formatMonthTitle(year: number, month: number): string {
   return `${monthName(month)} ${year}`;
 }
 
-/** "Joi, 26 nov" */
+/** Day header in Romanian, e.g. "Joi, 26 nov". */
 export function formatDayHeader(date: LocalDate): string {
   const { month, day } = parseLocalDate(date);
   return `${WEEKDAYS[weekday(date)]}, ${day} ${monthShort(month)}`;
 }
 
 /**
- * "Azi" / "Ieri" / "Mâine" / "24 nov" relative to `today` (the time is kept for ordering but
- * not shown anywhere).
+ * Today / yesterday / tomorrow ("Azi" / "Ieri" / "Mâine") or "24 nov", relative to `today`
+ * (the time is kept for ordering but not shown anywhere).
  */
 export function formatRelative(dateTime: LocalDateTime, today: LocalDate): string {
   const date = datePart(dateTime);

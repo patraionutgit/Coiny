@@ -1,5 +1,5 @@
 /**
- * Import of Coiny's own CSV export (Setări → Export CSV): UTF-8 with BOM, `;` separator, comma
+ * Import of Coiny's own CSV export (Settings → Export CSV): UTF-8 with BOM, `;` separator, comma
  * decimals, columns data;ora;tip;suma;moneda;cont;cont_destinatie;categorie;subcategorie;
  * vanzator;nota[;comision]. A file re-saved by Excel with `,` separators also works.
  */

@@ -45,7 +45,7 @@ export function removeBudget(db: AppDb, categoryId: string | null): void {
 export type BudgetStatusWithCarry = BudgetProgress & {
   /** The budget as set (before any carry). */
   base: Bani;
-  /** Unspent amount carried over from the previous month ("Reportează restul"). */
+  /** Unspent amount carried over from the previous month (rollover). */
   carried: Bani;
   rollover: boolean;
 };
@@ -94,7 +94,7 @@ export type CategoryBudget = BudgetStatusWithCarry & {
   color: string;
 };
 
-/** Category budgets for the Bugete screen: over budget first, then by share used. */
+/** Category budgets for the Budgets screen: over budget first, then by share used. */
 export function listCategoryBudgets(db: AppDb, range: DateRange, monthStart?: MonthStart): CategoryBudget[] {
   const rows = db
     .select({ budget: budgets, category: categories })

@@ -25,7 +25,7 @@ Install CMake 4.1.2 from Android Studio's SDK Manager and add this line to the (
 `android/local.properties` after the first `npm run android` generates the folder:
 
 ```
-cmake.dir=C:/Users/Ionut/AppData/Local/Android/Sdk/cmake/4.1.2
+cmake.dir=C:/Users/<you>/AppData/Local/Android/Sdk/cmake/4.1.2
 ```
 
 `npm run check` runs typecheck, lint and tests.

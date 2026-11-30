@@ -7,7 +7,7 @@ import { deleteTransaction, getTransaction, restoreTransaction } from '@/reposit
 import type { ToastOptions } from '@/ui/Toast';
 
 /**
- * Deletes a transaction with an Anulează toast. For an installment or a recurring series it first
+ * Deletes a transaction with an undo toast. For an installment or a recurring series it first
  * asks: only this one, or this one and all the following ones (which also stops the series).
  */
 export function deleteWithChoice(

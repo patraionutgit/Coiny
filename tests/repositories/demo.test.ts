@@ -62,7 +62,7 @@ describe('demo data matches the mock-ups', () => {
     expect(s.income).toBe(3520000);
     expect(s.expenses).toBe(78090);
     expect(s.transfersNet).toBe(-50000);
-    // Sold counts transfers out of the current account (decision 3).
+    // The balance counts transfers out of the current account (decision 3).
     expect(s.balance).toBe(3520000 - 78090 - 50000);
     expect(periodSummary(db, NOV, view, false).balance).toBe(3441910);
   });
@@ -118,7 +118,7 @@ describe('demo data matches the mock-ups', () => {
     expect(items[0]?.effect).toMatchObject({ signed: 50000, tone: 'income', direction: 'in' });
   });
 
-  it('category detail: Mâncare', () => {
+  it('category detail: food', () => {
     const food = listCategoryTree(db, 'expense').find((c) => c.name === 'Mâncare')!;
     expect(kindTotal(db, NOV, 'expense', food.id)).toBe(24050);
     expect(listTransactions(db, { range: NOV, view, categoryId: food.id })).toHaveLength(3);
@@ -169,13 +169,13 @@ describe('demo data matches the mock-ups', () => {
     expect(names(cat('Transport'), 'em')).toEqual(['eMAG', 'Cinema City', 'Dedeman']);
   });
 
-  it('Acasă shows the primary account by default', () => {
+  it('Home shows the primary account by default', () => {
     const home = loadHome(db, { year: 2026, month: 11 });
     expect(home.viewed?.name).toBe('ING · Cont curent');
     expect(home.onPrimary).toBe(true);
     expect(home.balance).toBe(3200000);
     expect(home.flows).toEqual({ moneyIn: 3520000, moneyOut: 78090 });
-    // Acasă shows the month result: Venituri − Cheltuieli − transfer out (Sold, decision 3).
+    // Home shows the month result: income − expenses − transfer out (the balance, decision 3).
     expect(home.monthBalance).toBe(3520000 - 78090 - 50000);
     expect(home.accounts.map((a) => a.name)).toEqual([
       'Portofel',
@@ -185,7 +185,7 @@ describe('demo data matches the mock-ups', () => {
     ]);
   });
 
-  it('Acasă account switcher: the same transfer is − on ING and + on Fond urgență', () => {
+  it('Home account switcher: the same transfer is − on ING and + on the savings account', () => {
     const nov = { year: 2026, month: 11 };
     const ingHome = loadHome(db, nov);
     const ingTransfer = listTransactions(db, { range: NOV, view }).find((r) => r.type === 'transfer');
@@ -211,7 +211,7 @@ describe('demo data matches the mock-ups', () => {
     expect(loadHome(db, nov, 'missing').viewed?.name).toBe('ING · Cont curent');
   });
 
-  it('Bugete: category budgets, most used first', () => {
+  it('budgets: category budgets, most used first', () => {
     expect(listCategoryBudgets(db, NOV).map((b) => [b.name, b.spent, b.budget, b.status])).toEqual([
       ['Haine', 19900, 15000, 'over'],
       ['Mâncare', 24050, 60000, 'ok'],
@@ -220,7 +220,7 @@ describe('demo data matches the mock-ups', () => {
     ]);
   });
 
-  it('Bugete: rollover adds what was left last month', () => {
+  it('budgets: rollover adds what was left last month', () => {
     const food = listCategoryTree(db, 'expense').find((c) => c.name === 'Mâncare')!;
     setBudget(db, food.id, 60000, true);
     // October food: 310 lei of 600 → 290 lei carried into November.
@@ -229,7 +229,7 @@ describe('demo data matches the mock-ups', () => {
     expect(budgetStatusFor(db, NOV, food.id)).toMatchObject({ carried: 0, budget: 60000 });
   });
 
-  it('Acasă insight compares with October', () => {
+  it('Home insight compares with October', () => {
     const oct = monthRange({ year: 2026, month: 10 });
     const insight = biggestChange(categoryTotals(db, NOV, 'expense'), categoryTotals(db, oct, 'expense'));
     expect(insight).toMatchObject({ name: 'Mâncare', percent: 22, direction: 'less' });
@@ -250,7 +250,7 @@ describe('demo data matches the mock-ups', () => {
     expect(getSettings(db)).toMatchObject({
       profileName: 'Ionuț',
       monthStartDay: 1,
-      includeTransfersInSold: true,
+      includeTransfersInBalance: true,
     });
   });
 });

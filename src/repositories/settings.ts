@@ -10,14 +10,14 @@ export type Settings = {
   monthStartDay: number;
   /** "day": months start on monthStartDay; "salary": on the day the salary comes in. */
   monthStartMode: 'day' | 'salary';
-  /** Income category that marks the salary (null = the one named Salariu). */
+  /** Income category that marks the salary (null = the one named "Salariu"). */
   salaryCategoryId: string | null;
   /** 1 = Monday, 0 = Sunday. */
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
   accent: string;
   showSwipeHint: boolean;
-  includeTransfersInSold: boolean;
+  includeTransfersInBalance: boolean;
   lastUsedAccountId: string | null;
   profileName: string;
   onboardingDone: boolean;
@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   accent: '#6C5CE7',
   showSwipeHint: true,
-  includeTransfersInSold: true,
+  includeTransfersInBalance: true,
   lastUsedAccountId: null,
   profileName: '',
   onboardingDone: false,
@@ -49,11 +49,18 @@ export const DEFAULT_SETTINGS: Settings = {
 
 type Key = keyof Settings;
 
+const LEGACY_TRANSFERS_KEY = 'includeTransfersInSold';
+
 /** All settings, falling back to defaults for missing or unreadable values. */
 export function getSettings(db: AppDb): Settings {
   const rows = db.select().from(settings).all();
   const result: Settings = { ...DEFAULT_SETTINGS };
-  for (const row of rows) {
+  // Older versions and backups saved this setting under a Romanian key.
+  const legacy = rows.find((r) => r.key === LEGACY_TRANSFERS_KEY);
+  const ordered = legacy
+    ? [{ ...legacy, key: 'includeTransfersInBalance' }, ...rows.filter((r) => r !== legacy)]
+    : rows;
+  for (const row of ordered) {
     if (!(row.key in DEFAULT_SETTINGS)) continue;
     try {
       (result as Record<string, unknown>)[row.key] = JSON.parse(row.value);

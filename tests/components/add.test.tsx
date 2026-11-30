@@ -63,7 +63,7 @@ describe('CategoryPicker', () => {
     expect(onChoose).toHaveBeenCalledWith('lunch');
   });
 
-  it('"Doar Mâncare" chooses the parent only', async () => {
+  it('the parent-only option chooses the parent only', async () => {
     const onChoose = await setup();
     await fireEvent.press(screen.getByText('Doar Mâncare'));
     expect(onChoose).toHaveBeenCalledWith('food');

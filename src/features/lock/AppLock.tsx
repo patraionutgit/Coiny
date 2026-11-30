@@ -38,13 +38,13 @@ export async function unlockWithDevice(): Promise<boolean> {
 }
 
 /**
- * "Blocare aplicație": when on, the app opens locked and locks again after 30 s in the
+ * App lock setting: when on, the app opens locked and locks again after 30 s in the
  * background. The lock is drawn over the app, so the open screen is kept.
  */
 export function AppLock({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   const enabled = useDbQuery((d) => getSettings(d).appLock);
-  // Locked only while the setting is on: turning it off in Setări unlocks at once, and turning
+  // Locked only while the setting is on: turning it off in Settings unlocks at once, and turning
   // it on does not lock the running session.
   const [lockedFlag, setLockedFlag] = useState(enabled);
   const locked = enabled && lockedFlag;

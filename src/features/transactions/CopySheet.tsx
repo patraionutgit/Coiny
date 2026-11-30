@@ -21,10 +21,10 @@ import { radius, spacing } from '@/ui/tokens';
 import { useHighlight } from './highlight';
 import { RowAmount, RowText, RowTile } from './TransactionRowView';
 
-/** "Vineri, 27 nov" with a full weekday name. */
+/** Day label with the full Romanian weekday name, e.g. "Vineri, 27 nov". */
 const dayLabel = (date: LocalDate) => formatDayHeader(date);
 
-/** "Copiază pe altă zi": quick chips, a month calendar and a confirm button. */
+/** Copy to another day: quick chips, a month calendar and a confirm button. */
 export function CopySheet({ id }: { id: string }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

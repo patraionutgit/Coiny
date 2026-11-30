@@ -43,7 +43,7 @@ export function accountPeriodFlows(
   );
 }
 
-/** Venituri / Cheltuieli / Sold for a period, computed in SQL. */
+/** Income / expenses / balance for a period, computed in SQL. */
 export function periodSummary(db: AppDb, range: DateRange, view: View, includeTransfers = true): Summary {
   const accountId = viewAccountId(view);
   const ownAccount = view.kind === 'account' ? sql`${transactions.accountId} = ${accountId}` : sql`1`;

@@ -8,8 +8,8 @@ import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
 /**
- * "Urmează": what is already planned for later this month (bills, installments, a salary dated
- * ahead). Not counted as spent yet; tap to see and edit those transactions.
+ * Upcoming card ("Urmează"): what is already planned for later this month (bills, installments,
+ * a salary dated ahead). Not counted as spent yet; tap to see and edit those transactions.
  */
 export function UpcomingCard({
   count,

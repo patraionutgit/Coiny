@@ -4,7 +4,7 @@
  * Two kinds of view:
  * - 'overview': every account's expenses and incomes, with transfers seen from the
  *   perspective account (the primary current account by default). This is the default
- *   Tranzacții / Acasă view.
+ *   Transactions / Home view.
  * - 'account': only transactions that touch one account, signed from that account
  *   (used by the planned account switcher and the account detail screen).
  *
@@ -35,7 +35,7 @@ export type Effect = {
   tone: Tone;
   /** Whether the row is listed in this view. */
   visible: boolean;
-  /** Whether `signed` counts in the day total / Sold. */
+  /** Whether `signed` counts in the day total / month balance. */
   countsInTotal: boolean;
   /** Set for transfers only. */
   direction?: TransferDirection;
@@ -95,8 +95,8 @@ export function netTotal(txns: readonly TxnLike[], view: View): Bani {
 export type Summary = { income: Bani; expenses: Bani; transfersNet: Bani; balance: Bani };
 
 /**
- * Venituri / Cheltuieli / Sold for a set of transactions in a view.
- * Venituri and Cheltuieli never include transfers. Sold = Venituri − Cheltuieli,
+ * Income / expenses / balance ("Sold") for a set of transactions in a view.
+ * Income and expenses never include transfers. Balance = income − expenses,
  * plus the net of transfers into/out of the viewed account when `includeTransfers` is on.
  */
 export function summarize(txns: readonly TxnLike[], view: View, includeTransfers = true): Summary {

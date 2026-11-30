@@ -26,7 +26,7 @@ import { SummaryPills } from './SummaryPills';
 import { TransactionRow } from './TransactionRow';
 
 /**
- * Urmează: transactions dated after today, soonest first. They count as spent (or received)
+ * Upcoming screen: transactions dated after today, soonest first. They count as spent (or received)
  * only on their day; until then their amount can be corrected (a bill placeholder).
  */
 export function UpcomingScreen() {
@@ -41,7 +41,7 @@ export function UpcomingScreen() {
       scope === 'month' ? monthRange(monthOf(today, monthStartOf(d)), monthStartOf(d)).end : '9999-12-31';
     const items =
       tomorrow < end ? listTransactions(d, { range: { start: tomorrow, end }, view }).reverse() : [];
-    return { items, summary: summarize(items, view, settings.includeTransfersInSold) };
+    return { items, summary: summarize(items, view, settings.includeTransfersInBalance) };
   });
   const days = groupByDay(data.items);
   const open = (item: TransactionListItem) =>

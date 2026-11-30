@@ -26,7 +26,7 @@ import { radius, spacing } from '@/ui/tokens';
 
 import { NotMoneyManagerFile, pickImportFile, type ImportSource } from './importMoneyManager';
 
-/** "29 mai 2026" */
+/** Date in Romanian, e.g. "29 mai 2026". */
 const longDate = (date: LocalDate) => {
   const { day, month, year } = parseLocalDate(date);
   return `${day} ${monthShort(month)} ${year}`;

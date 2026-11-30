@@ -6,7 +6,7 @@ import { newId } from '@/utils/id';
 import { getSettings, setSetting } from './settings';
 
 /**
- * A saved transaction to add again in one tap ("Favorite"). Kept in settings as JSON, so it is
+ * A saved transaction to add again in one tap (a favourite). Kept in settings as JSON, so it is
  * part of backups without a schema change.
  */
 export type Favorite = {

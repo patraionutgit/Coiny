@@ -74,7 +74,7 @@ type Props = {
   repeatPill?: ReactNode;
 };
 
-/** Transfer form fields: Din / În cards with a swap button, "Sold după" hint, date, fee and note pills. */
+/** Transfer form fields: From / To cards with a swap button, balance-after hint, date, fee and note pills. */
 export function TransferFields({
   accounts,
   middle,
@@ -156,7 +156,7 @@ export function TransferFields({
   );
 }
 
-/** "Sold după: ING 31.500 lei · Economii 3.500 lei" for the current transfer draft. */
+/** Balances after the current transfer draft, e.g. "Sold după: ING 31.500 lei · Economii 3.500 lei". */
 export function balanceAfterHint(
   accounts: readonly AccountWithBalance[],
   expr: string,

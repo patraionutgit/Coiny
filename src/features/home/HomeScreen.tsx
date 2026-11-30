@@ -26,7 +26,7 @@ import { useTxnFilter } from '@/features/transactions/filterStore';
 import { loadHome } from './homeData';
 import { useHomeAccount } from './store';
 
-/** Acasă dashboard. */
+/** Home dashboard. */
 export function HomeScreen() {
   const { colors } = useTheme();
   const { month, setMonth } = usePeriod();
@@ -86,8 +86,8 @@ export function HomeScreen() {
           data={data}
           onSwitchAccount={() => setSheet('account')}
           onOpen={(side) => {
-            // Primary account: Venituri / Cheltuieli. Another account: its own transactions
-            // (Intrări / Ieșiri include transfers, so filter by account rather than type).
+            // Primary account: income / expenses. Another account: its own transactions
+            // (its money in / out includes transfers, so filter by account rather than type).
             const accountId = data.onPrimary ? null : (data.viewed?.id ?? null);
             const type = !data.onPrimary || side === null ? 'all' : side === 'in' ? 'income' : 'expense';
             useTxnFilter.getState().openList({ ...NO_FILTER, type, accountId });

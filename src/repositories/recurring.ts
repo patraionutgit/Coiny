@@ -57,7 +57,7 @@ const isInstallments = (rule: RecurringRuleRow) => rule.installmentsTotal !== nu
 
 /**
  * Open-ended series are written this many days ahead, so an upcoming bill shows under
- * "Urmează" and its amount can be corrected before it is due (the gas bill placeholder).
+ * Upcoming and its amount can be corrected before it is due (the gas bill placeholder).
  */
 export const AHEAD_DAYS = 31;
 
@@ -80,7 +80,7 @@ function createOccurrences(db: AppDb, rule: RecurringRuleRow, today: LocalDate):
 
 /**
  * Saves the first transaction and a rule that repeats it. `installments` counts the first one
- * ("în 6 rate" = this one + 5 more) and creates every installment right away, future months
+ * (6 installments = this one + 5 more) and creates every installment right away, future months
  * included. Without installments, occurrences up to AHEAD_DAYS from today are created at once
  * (a backdated start included) and later ones as the days pass. Returns the first
  * transaction's id.
@@ -141,7 +141,7 @@ export function runDueRecurring(db: AppDb, today: LocalDate): number {
 }
 
 /**
- * "Oprește repetarea": keeps the transactions up to today, stops new ones. For installments
+ * Stop repeating: keeps the transactions up to today, stops new ones. For installments
  * (already written ahead), the future ones are removed.
  */
 export function stopRecurring(db: AppDb, id: string, today: LocalDate = datePart(nowLocal())): void {
@@ -163,7 +163,7 @@ export function stopRecurring(db: AppDb, id: string, today: LocalDate = datePart
   });
 }
 
-/** 1-based number of an installment from its date ("Rata 2 din 3"), or null. */
+/** 1-based number of an installment from its date (installment 2 of 3), or null. */
 export function installmentNumber(
   rule: RecurringRuleRow,
   date: LocalDate,
@@ -194,7 +194,7 @@ export type RecurringItem = {
   upcoming: LocalDateTime[];
 };
 
-/** Active rules for the Recurente screen, soonest first, with their next 30 days. */
+/** Active rules for the Recurring screen, soonest first, with their next 30 days. */
 export function listRecurring(db: AppDb, today: LocalDate, until: LocalDate): RecurringItem[] {
   const rules = db
     .select()
@@ -260,7 +260,7 @@ export function listRecurring(db: AppDb, today: LocalDate, until: LocalDate): Re
     .sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt));
 }
 
-/** Expense rules' average cost per month ("Plăți recurente: 1.874 lei / lună"). */
+/** Expense rules' average cost per month (e.g. recurring payments: 1.874 lei a month). */
 export function monthlyRecurringTotal(items: readonly RecurringItem[]): Bani {
   return items.filter((i) => i.type === 'expense').reduce((s, i) => s + i.monthly, 0);
 }
@@ -272,8 +272,9 @@ export type DeletedSeries = {
 };
 
 /**
- * "Șterge și următoarele": deletes this transaction and every later one of its series
- * (installments written ahead included) and stops the series. Returns what is needed to undo.
+ * Delete this and the following ones ("Șterge și următoarele"): deletes this transaction and
+ * every later one of its series (installments written ahead included) and stops the series.
+ * Returns what is needed to undo.
  */
 export function deleteThisAndFollowing(db: AppDb, transactionId: string): DeletedSeries | null {
   const tx = db.select().from(transactions).where(eq(transactions.id, transactionId)).get();

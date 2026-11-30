@@ -6,7 +6,7 @@ import { calendarWeeks, compactLei, dayTotals } from '@/domain/calendar';
 import { datePart, formatDayHeader, parseLocalDate, type LocalDate } from '@/domain/dates';
 import { formatMoney, spokenMoney } from '@/domain/money';
 import type { DateRange } from '@/domain/periods';
-import { t } from '@/i18n';
+import { t, tList } from '@/i18n';
 import { rowTitle, type TransactionListItem } from '@/repositories/transactions';
 import { Card } from '@/ui/Card';
 import { Sheet } from '@/ui/Sheet';
@@ -16,9 +16,6 @@ import { radius, spacing } from '@/ui/tokens';
 
 import { rowSubtitle } from './subtitle';
 import { RowAmount, RowTile } from './TransactionRowView';
-
-/** Monday-first initials; rotated for Sunday-first weeks. */
-const INITIALS = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
 
 type Props = {
   items: readonly TransactionListItem[];
@@ -34,7 +31,9 @@ export function CalendarView({ items, range, weekStart, today }: Props) {
   const weeks = calendarWeeks(range, weekStart);
   const totals = dayTotals(items);
   const maxExpense = Math.max(1, ...[...totals.values()].map((d) => d.expenses));
-  const initials = weekStart === 0 ? ['D', ...INITIALS.slice(0, 6)] : INITIALS;
+  // Monday-first initials from the UI language; rotated for Sunday-first weeks.
+  const mondayFirst = tList('calendar.weekdays');
+  const initials = weekStart === 0 ? [mondayFirst[6] ?? '', ...mondayFirst.slice(0, 6)] : mondayFirst;
   const dayItems = selected ? items.filter((i) => datePart(i.occurredAt) === selected) : [];
   const dayNet = dayItems.reduce((s, i) => s + (i.effect.countsInTotal ? i.effect.signed : 0), 0);
 

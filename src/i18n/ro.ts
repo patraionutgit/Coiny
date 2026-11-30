@@ -556,6 +556,7 @@ export const ro = {
   'settings.promoActive': 'Versiunea fără reclame e activă',
   'settings.promoInvalid': 'Codul nu e valid.',
   'settings.promoDone': 'Gata! Ai versiunea fără reclame.',
+  'money.of': 'de',
 } as const;
 
 export type StringKey = keyof typeof ro;

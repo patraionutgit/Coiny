@@ -137,9 +137,10 @@ export function sumBani(amounts: readonly Bani[]): Bani {
 function countPhrase(n: number, one: string, many: string): string {
   if (n === 1) return `1 ${one}`;
   const rem = n % 100;
-  // Romanian puts 'de' before the unit for 20+ (except 101–119, 201–219, …).
-  const needsDe = getLanguage() === 'ro' && n >= 20 && (rem === 0 || rem >= 20);
-  return `${n} ${needsDe ? 'de ' : ''}${many}`;
+  // Romanian adds a linking word before the unit for 20+ (except 101–119, 201–219, …);
+  // English has none (empty string).
+  const link = n >= 20 && (rem === 0 || rem >= 20) ? t('money.of') : '';
+  return `${n} ${link ? link + ' ' : ''}${many}`;
 }
 
 /**

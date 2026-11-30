@@ -556,4 +556,5 @@ export const en: Record<StringKey, string> = {
   'settings.promoActive': 'Ad-free version is active',
   'settings.promoInvalid': 'The code is not valid.',
   'settings.promoDone': 'Done! You have the ad-free version.',
+  'money.of': '',
 };

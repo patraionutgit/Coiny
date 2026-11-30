@@ -57,9 +57,10 @@ recreate it (see README).
 
 ## 5. App content answers
 
-- **Privacy policy**: a public URL serving `docs/privacy-policy.html` (replace `CONTACT_EMAIL`
-  with the developer contact address). Simple hosting options: GitHub Pages, Google Sites, or
-  any own website.
+- **Privacy policy**: https://patraionutgit.github.io/coiny-privacy/ (GitHub Pages of the public
+  `patraionutgit/coiny-privacy` repository, which holds only this page). Keep it in sync with
+  `docs/privacy-policy.html`: copy the file there as `index.html` and push.
+- **Contact email** (store listing and policy): patraionut16@gmail.com.
 - **Ads**: *No, my app does not contain ads* (changes when the ad is added, see §8).
 - **App access**: *All functionality is available without special access* (no login).
 - **Content rating** (IARC): category *Utility / Productivity / Other*; "No" to violence,

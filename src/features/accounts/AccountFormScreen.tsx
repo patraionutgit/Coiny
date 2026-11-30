@@ -5,7 +5,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import type { AccountGroupType } from '@/db/schema';
-import { formatMoney, parseMoney } from '@/domain/money';
+import { formatMoney, formatPlain, parseMoney } from '@/domain/money';
 import { useDraft } from '@/features/add/draft';
 import { t } from '@/i18n';
 import {
@@ -42,9 +42,8 @@ const dayValue = (text: string) => {
   const n = Number(text);
   return text.trim() && Number.isInteger(n) ? Math.min(31, Math.max(1, n)) : null;
 };
-const moneyText = (bani: number | null | undefined) =>
-  bani ? formatMoney(bani, { currency: false, sign: 'auto' }).replace(/\./g, '') : '';
-const toBani = (text: string) => parseMoney(text.replace(/\s/g, '').replace(/\./g, '')) ?? 0;
+const moneyText = (bani: number | null | undefined) => (bani ? formatPlain(bani) : '');
+const toBani = (text: string) => parseMoney(text) ?? 0;
 
 /** Add (type grid → form) or edit an account, with a live preview card. */
 export function AccountFormScreen({

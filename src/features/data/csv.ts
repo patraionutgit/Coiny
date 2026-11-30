@@ -1,5 +1,5 @@
 import { datePart, timePart } from '@/domain/dates';
-import { formatMoney } from '@/domain/money';
+import { formatPlain } from '@/domain/money';
 
 export type CsvRow = {
   occurredAt: string;
@@ -48,7 +48,7 @@ export function buildCsv(rows: readonly CsvRow[]): string {
         datePart(r.occurredAt),
         timePart(r.occurredAt),
         r.type,
-        formatMoney(r.amount, { currency: false, sign: 'none', decimals: 'always' }).replace(/\./g, ''),
+        formatPlain(Math.abs(r.amount), { decimal: ',', decimals: 'always' }),
         r.currency,
         r.account,
         r.toAccount,
@@ -56,9 +56,7 @@ export function buildCsv(rows: readonly CsvRow[]): string {
         r.subcategory,
         r.vendor,
         r.note,
-        r.type === 'transfer' && r.fee
-          ? formatMoney(r.fee, { currency: false, sign: 'none', decimals: 'always' }).replace(/\./g, '')
-          : '',
+        r.type === 'transfer' && r.fee ? formatPlain(r.fee, { decimal: ',', decimals: 'always' }) : '',
       ]
         .map((v) => field(v))
         .join(';'),

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { evaluate } from '@/domain/calculator';
-import { formatMoney, parseMoney } from '@/domain/money';
+import { formatMoney, formatPlain, parseMoney } from '@/domain/money';
 import { t } from '@/i18n';
 import type { AccountWithBalance } from '@/repositories/accounts';
 import { PromptSheet } from '@/ui/PromptSheet';
@@ -141,12 +141,10 @@ export function TransferFields({
           title={prompt === 'fee' ? t('transfer.feePrompt') : t('add.noteLabel')}
           numeric={prompt === 'fee'}
           color={colors.transferText}
-          initial={
-            prompt === 'fee' ? (draft.fee ? formatMoney(draft.fee, { currency: false }) : '') : draft.note
-          }
+          initial={prompt === 'fee' ? (draft.fee ? formatPlain(draft.fee) : '') : draft.note}
           onSubmit={(text) =>
             prompt === 'fee'
-              ? draft.set({ fee: Math.max(0, parseMoney(text.replace('.', ',')) ?? 0) })
+              ? draft.set({ fee: Math.max(0, parseMoney(text) ?? 0) })
               : draft.set({ note: text.trim() })
           }
           onClose={() => setPrompt(null)}

@@ -6,7 +6,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { dailyAllowance } from '@/domain/budgets';
 import { datePart, nowLocal } from '@/domain/dates';
-import { formatMoney, parseMoney, spokenMoney, type Bani } from '@/domain/money';
+import { formatMoney, formatPlain, parseMoney, spokenMoney, type Bani } from '@/domain/money';
 import { daysLeft, inRange, monthRange } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
@@ -57,10 +57,10 @@ type Editing = { categoryId: string | null; name: string };
 function BudgetEditor({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { colors } = useTheme();
   const existing = getBudget(db, editing.categoryId);
-  const [text, setText] = useState(existing ? formatMoney(existing.amount, { currency: false }) : '');
+  const [text, setText] = useState(existing ? formatPlain(existing.amount) : '');
   const [rollover, setRollover] = useState(existing?.rollover ?? false);
   const save = () => {
-    const amount = parseMoney(text.replace(/\s/g, ''));
+    const amount = parseMoney(text);
     if (amount && amount > 0) setBudget(db, editing.categoryId, amount, rollover);
     onClose();
   };

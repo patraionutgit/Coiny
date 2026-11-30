@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { formatMonthTitle } from '@/domain/dates';
-import { formatMoney, parseMoney, spokenMoney } from '@/domain/money';
+import { formatMoney, formatPlain, parseMoney, spokenMoney } from '@/domain/money';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { setBudget } from '@/repositories/budgets';
@@ -188,9 +188,9 @@ export function HomeScreen() {
           visible
           numeric
           title={t('home.budgetPrompt')}
-          initial={data.budget ? formatMoney(data.budget.budget, { currency: false }) : ''}
+          initial={data.budget ? formatPlain(data.budget.budget) : ''}
           onSubmit={(text) => {
-            const amount = parseMoney(text.replace(/\s/g, ''));
+            const amount = parseMoney(text);
             if (amount && amount > 0) setBudget(db, null, amount);
           }}
           onClose={() => setSheet(null)}

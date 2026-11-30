@@ -74,7 +74,7 @@ const TYPES: Record<string, ImportedTransaction['type']> = {
 function readAmount(text: string | undefined): number | null {
   const t = (text ?? '').trim().replace(/\s/g, '');
   if (!t) return null;
-  const value = /^\d+(\.\d{1,2})?$/.test(t) ? parseMoney(t.replace('.', ',')) : parseMoney(t);
+  const value = parseMoney(t);
   return value !== null && value > 0 ? value : null;
 }
 

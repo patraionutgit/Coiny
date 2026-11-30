@@ -10,7 +10,11 @@ import { canUseAppLock, unlockWithDevice } from '@/features/lock/AppLock';
 import { allowNotifications } from '@/features/reminders/reminders';
 import { parseTime, formatTime } from '@/domain/time';
 import { usePeriod } from '@/features/period/store';
+import { getCurrency } from '@/domain/currencies';
+import { unlocksAdFree } from '@/domain/promo';
 import { t } from '@/i18n';
+
+import { CurrencySheet } from './CurrencySheet';
 import { getSettings, setSetting } from '@/repositories/settings';
 import { monthStartOf, salaryCategoryId } from '@/repositories/monthStart';
 import { Card } from '@/ui/Card';
@@ -80,7 +84,9 @@ function Row({
 export function SettingsScreen() {
   const toast = useToast();
   const settings = useDbQuery((d) => getSettings(d));
-  const [prompt, setPrompt] = useState<'name' | 'monthStart' | 'reminder' | null>(null);
+  const [prompt, setPrompt] = useState<'name' | 'monthStart' | 'reminder' | 'promo' | null>(null);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const currency = getCurrency();
   const setReminder = async (time: string | null) => {
     if (time && !(await allowNotifications())) {
       Alert.alert(t('settings.reminder'), t('settings.reminderDenied'));
@@ -182,7 +188,11 @@ export function SettingsScreen() {
           />
         </Section>
         <Section title={t('settings.general')}>
-          <Row label={t('settings.currency')} value="RON (lei)" />
+          <Row
+            label={t('settings.currency')}
+            value={`${currency.symbol} · ${currency.code}`}
+            onPress={() => setCurrencyOpen(true)}
+          />
           <Row
             label={t('settings.monthStart')}
             value={
@@ -289,6 +299,12 @@ export function SettingsScreen() {
             onPress={() => router.push('/import')}
           />
         </Section>
+        <Section title={t('settings.promo')}>
+          <Row
+            label={settings.adFree ? t('settings.promoActive') : t('settings.promoEnter')}
+            onPress={settings.adFree ? undefined : () => setPrompt('promo')}
+          />
+        </Section>
         <Section title={t('settings.about')}>
           <Row label={t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })} />
         </Section>
@@ -303,18 +319,27 @@ export function SettingsScreen() {
               ? t('settings.name')
               : prompt === 'reminder'
                 ? t('settings.reminderPrompt')
-                : t('settings.monthStartPrompt')
+                : prompt === 'promo'
+                  ? t('settings.promoPrompt')
+                  : t('settings.monthStartPrompt')
           }
           initial={
             prompt === 'name'
               ? settings.profileName
               : prompt === 'reminder'
                 ? (settings.reminderTime ?? '21:00')
-                : String(settings.monthStartDay)
+                : prompt === 'promo'
+                  ? ''
+                  : String(settings.monthStartDay)
           }
           onSubmit={(text) => {
             if (prompt === 'name') setSetting(db, 'profileName', text.trim());
-            else if (prompt === 'reminder') {
+            else if (prompt === 'promo') {
+              if (unlocksAdFree(text)) {
+                setSetting(db, 'adFree', true);
+                toast({ message: t('settings.promoDone') });
+              } else Alert.alert(t('settings.promo'), t('settings.promoInvalid'));
+            } else if (prompt === 'reminder') {
               const time = parseTime(text);
               if (time) setReminder(formatTime(time));
               else Alert.alert(t('settings.reminder'), t('settings.reminderInvalid'));
@@ -330,6 +355,12 @@ export function SettingsScreen() {
           onClose={() => setPrompt(null)}
         />
       ) : null}
+      <CurrencySheet
+        visible={currencyOpen}
+        selected={currency.code}
+        onSelect={(code) => setSetting(db, 'mainCurrency', code)}
+        onClose={() => setCurrencyOpen(false)}
+      />
     </Screen>
   );
 }

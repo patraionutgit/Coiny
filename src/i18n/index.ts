@@ -1,3 +1,5 @@
+import { getCurrency } from '@/domain/currencies';
+
 import { en } from './en';
 import { ro, type StringKey } from './ro';
 
@@ -35,9 +37,11 @@ export function resolveLanguage(
 /** Looks up a UI string and fills `{placeholders}` from `params`. */
 export function t(key: StringKey, params?: Record<string, string | number>): string {
   const template: string = dictionaries[current][key];
-  if (!params) return template;
+  if (!template.includes('{')) return template;
+  // `{currency}` is always the main currency's symbol ("lei", "€"…).
+  const values: Record<string, string | number> = { currency: getCurrency().symbol, ...params };
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in params ? String(params[name]) : match,
+    name in values ? String(values[name]) : match,
   );
 }
 

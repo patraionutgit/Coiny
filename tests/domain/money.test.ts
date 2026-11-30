@@ -48,11 +48,14 @@ describe('parseMoney', () => {
     [`${MINUS}12`, -1200],
     ['-12,3', -1230],
     ['+7', 700],
+    ['45.50', 4550],
+    ['1,245.50', 124550],
+    ['1,234', 123400],
   ])('parses %s', (text, expected) => {
     expect(parseMoney(text)).toBe(expected);
   });
 
-  it.each(['', 'abc', '1,234', '12,', '1.24,5', '1..2', '45.50'])('rejects %s', (text) => {
+  it.each(['', 'abc', '12,', '1.24,5', '1..2', '1,2,3', '4.567,123'])('rejects %s', (text) => {
     expect(parseMoney(text)).toBeNull();
   });
 });

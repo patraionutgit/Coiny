@@ -1,5 +1,5 @@
 /** Search and filters for the Transactions list (in memory: a person's transactions are few). */
-import { formatMoney, parseMoney, type Bani } from './money';
+import { formatPlain, parseMoney, type Bani } from './money';
 import type { TransactionType } from './transfers';
 import { normalizeName } from './vendors';
 
@@ -48,11 +48,9 @@ function matchesToken(item: Searchable, token: string): boolean {
   ];
   if (texts.some((text) => text && normalizeName(text).includes(token))) return true;
   // Amounts: "45,50" or "45.5" finds 45,50 lei exactly; "45" also finds 45,50 and 1.245.
-  const parsed = /^[\d.,]+$/.test(token) ? parseMoney(token.replace('.', ',')) : null;
+  const parsed = /^[\d.,]+$/.test(token) ? parseMoney(token) : null;
   if (parsed !== null && parsed === item.amount) return true;
-  return (
-    /^\d+$/.test(token) && formatMoney(item.amount, { currency: false }).replace(/\./g, '').includes(token)
-  );
+  return /^\d+$/.test(token) && formatPlain(item.amount).replace(/[.,]/g, '').includes(token);
 }
 
 /** Every word of the query must match (vendor, note, category, account or amount). */

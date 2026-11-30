@@ -8,7 +8,8 @@ import type { LanguageChoice } from '@/i18n';
 import type { Favorite } from './favorites';
 
 export type Settings = {
-  mainCurrency: string;
+  /** ISO code of the currency every amount is shown in; null until chosen (see resolveCurrency). */
+  mainCurrency: string | null;
   monthStartDay: number;
   /** "day": months start on monthStartDay; "salary": on the day the salary comes in. */
   monthStartMode: 'day' | 'salary';
@@ -29,12 +30,14 @@ export type Settings = {
   favorites: Favorite[];
   /** Ask for the phone's biometrics / screen lock when opening the app. */
   appLock: boolean;
+  /** Ad-free version unlocked (by a promo code). */
+  adFree: boolean;
   /** Daily reminder time ("21:00"); null = off. */
   reminderTime: string | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  mainCurrency: 'RON',
+  mainCurrency: null,
   monthStartDay: 1,
   monthStartMode: 'day',
   salaryCategoryId: null,
@@ -50,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   favorites: [],
   appLock: false,
   reminderTime: null,
+  adFree: false,
 };
 
 type Key = keyof Settings;

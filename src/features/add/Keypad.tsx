@@ -3,6 +3,7 @@ import { Delete } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import type { KeypadKey } from '@/domain/calculator';
+import { separators } from '@/domain/money';
 import { t, type StringKey } from '@/i18n';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -74,7 +75,7 @@ export function Keypad({ onPress, withOperators = true }: Props) {
                     weight="600"
                     color={op ? 'accentStrong' : 'text'}
                     maxFontSizeMultiplier={1.2}>
-                    {key}
+                    {key === ',' ? separators().decimal : key}
                   </Text>
                 )}
               </Pressable>

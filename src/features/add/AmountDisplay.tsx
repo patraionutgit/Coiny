@@ -8,8 +8,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { displayExpression, evaluate, hasOperation } from '@/domain/calculator';
-import { formatMoney } from '@/domain/money';
-import { t } from '@/i18n';
+import { getCurrency } from '@/domain/currencies';
+import { formatMoney, separators } from '@/domain/money';
+import { getLanguage, t } from '@/i18n';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { typography } from '@/ui/tokens';
@@ -33,6 +34,12 @@ function groupDigits(expr: string): string {
   );
 }
 
+/** The typed expression (always "1.234,5" style) in the UI language's separators. */
+function localize(text: string): string {
+  const { group, decimal } = separators();
+  return text.replace(/[.,]/g, (ch) => (ch === '.' ? group : decimal));
+}
+
 /** Missing decimals after a comma, shown muted ("45,5" → "0"), so the input reads as 2 decimals. */
 function pendingDecimals(expr: string): string {
   const match = /,(\d?)$/.exec(expr);
@@ -40,7 +47,7 @@ function pendingDecimals(expr: string): string {
   return '0'.repeat(2 - (match[1]?.length ?? 0));
 }
 
-/** Big centred amount with caret, "lei" suffix and the live calculator result. */
+/** Big centred amount with caret, the currency symbol and the live calculator result. */
 export const AmountDisplay = forwardRef<AmountDisplayHandle, Props>(function AmountDisplay(
   { expr, color, onPress, error, hint },
   ref,
@@ -62,7 +69,17 @@ export const AmountDisplay = forwardRef<AmountDisplayHandle, Props>(function Amo
   }));
 
   const empty = expr === '';
-  const shown = empty ? '0' : displayExpression(groupDigits(expr));
+  const shown = empty ? '0' : localize(displayExpression(groupDigits(expr)));
+  const currency = getCurrency();
+  const symbolFirst = getLanguage() === 'en' && currency.symbolFirstInEnglish;
+  const symbol = (
+    <Text
+      weight="700"
+      style={{ fontSize: 24, color, marginRight: symbolFirst ? 4 : 0 }}
+      maxFontSizeMultiplier={1.2}>
+      {currency.symbol}
+    </Text>
+  );
   const pending = pendingDecimals(expr);
   const result = hasOperation(expr) ? `= ${formatMoney(evaluate(expr))}` : (hint ?? '');
   const size = expr.length > 14 ? 30 : expr.length > 9 ? 38 : typography.amountInput.fontSize;
@@ -74,6 +91,7 @@ export const AmountDisplay = forwardRef<AmountDisplayHandle, Props>(function Amo
       onPress={onPress}
       style={{ alignItems: 'center', gap: 2, paddingVertical: 4 }}>
       <Animated.View style={[{ flexDirection: 'row', alignItems: 'center' }, shakeStyle]}>
+        {symbolFirst ? symbol : null}
         <Text
           tabular
           weight="800"
@@ -91,9 +109,7 @@ export const AmountDisplay = forwardRef<AmountDisplayHandle, Props>(function Amo
         <View
           style={{ width: 2, height: size * 0.9, marginLeft: 3, marginRight: 6, backgroundColor: color }}
         />
-        <Text weight="700" style={{ fontSize: 24, color }} maxFontSizeMultiplier={1.2}>
-          {t('currency.suffix')}
-        </Text>
+        {symbolFirst ? null : symbol}
       </Animated.View>
       <Text
         variant="captionMedium"

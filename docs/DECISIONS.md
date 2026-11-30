@@ -427,3 +427,14 @@ Newest at the bottom of each section.
 - Code and comments are English only. Romanian words remain only in `src/i18n/ro.ts` and where
   the app must recognise Romanian text in imported files (Money Manager column names, CSV
   exports from earlier Coiny versions). CSV exports now use English column names.
+
+## Currencies, promo code, versions (2026-11-30)
+
+- One main currency per user (about 40 to choose from), no conversion; amounts are still stored
+  as hundredths. New installs start with the phone's region currency (euro if not in the list);
+  installs from before this keep RON. Settings → General → Main currency changes it.
+- Number separators follow the UI language (Romanian 1.234,56, English 1,234.56); typed amounts
+  accept either. CSV export keeps the decimal comma for Excel.
+- The app never promises "no ads" (ads are planned). Settings → Promo code: a valid code sets
+  `adFree`; codes are stored only as hashes (`src/domain/promo.ts`).
+- Version numbers: see `docs/CHANGELOG.md` (1.16.0 after the features built since 1.0.0).

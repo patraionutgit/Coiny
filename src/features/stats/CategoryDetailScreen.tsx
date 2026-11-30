@@ -6,7 +6,7 @@ import { Alert, Pressable, useWindowDimensions, View } from 'react-native';
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { percentChange } from '@/domain/budgets';
 import { formatDayHeader, monthName, monthShort } from '@/domain/dates';
-import { formatMoney, parseMoney } from '@/domain/money';
+import { formatMoney, formatPlain, parseMoney } from '@/domain/money';
 import { addMonths, lastMonths, monthRange } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
@@ -291,9 +291,9 @@ export function CategoryDetailScreen({ id }: { id: string }) {
           visible
           numeric
           title={t('category.budgetPrompt', { name: category.name })}
-          initial={budget ? formatMoney(budget.budget, { currency: false }) : ''}
+          initial={budget ? formatPlain(budget.budget) : ''}
           onSubmit={(text) => {
-            const amount = parseMoney(text.replace(/\s/g, ''));
+            const amount = parseMoney(text);
             if (amount && amount > 0) setBudget(db, id, amount);
           }}
           onClose={() => setBudgetOpen(false)}

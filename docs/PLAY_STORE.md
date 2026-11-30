@@ -1,6 +1,7 @@
 # Coiny on Google Play
 
-Everything needed for the first release (free, no ads) and the plan for adding an ad later.
+Everything needed for the first release (free, no ads yet) and the plan for adding an ad later.
+The listing and the app never promise "no ads", since ads will come.
 The store listing texts below are in Romanian because that is the listing language.
 
 ## 1. App identity (cannot change after the first upload)
@@ -10,7 +11,7 @@ The store listing texts below are in Romanian because that is the listing langua
 | Package (application id) | `com.coiny.budgettracker` |
 | Play name | **Coiny: Budget Tracker** (21/30 characters) |
 | Launcher name | Coiny |
-| Version | `version` 1.0.0, `android.versionCode` 1 in `app.json` (raise `versionCode` for every upload) |
+| Version | `version` in `app.json` (see `docs/CHANGELOG.md`), `android.versionCode` 1 (raise it for every upload) |
 | Category | Finance |
 | Price | Free (a free app can never become paid) |
 
@@ -82,11 +83,11 @@ recreate it (see README).
 
 **Short description** (max 80):
 
-> Bugetul tău, simplu: cheltuieli, venituri, conturi și statistici. Fără reclame.
+> Bugetul tău, simplu: cheltuieli, venituri, conturi și statistici, în orice monedă.
 
 **Full description:**
 
-> Coiny te ajută să vezi clar unde se duc banii, fără conturi, fără reclame și fără să-ți
+> Coiny te ajută să vezi clar unde se duc banii, fără conturi și fără să-ți
 > trimită datele nicăieri: totul rămâne pe telefonul tău.
 >
 > ✏️ Adaugi o cheltuială în câteva secunde: sumă, categorie, vânzător, gata. Favoritele și
@@ -110,6 +111,10 @@ recreate it (see README).
 >
 > 💼 Luna poate începe la salariu, chiar dacă ziua salariului se schimbă.
 >
+> 💱 Alegi moneda: lei, euro, dolari, lire și încă peste 30 de monede.
+>
+> 🌍 În română sau engleză, după limba telefonului.
+>
 > 🔒 Blocare cu amprentă sau PIN, mod întunecat, memento zilnic.
 >
 > 💾 Backup și restaurare, export și import CSV, import din Money Manager (.xlsx).
@@ -124,7 +129,7 @@ recreate it (see README).
 
 ## 6b. Store listing (English, add as a translation)
 
-**Short description:** Your budget, simple: expenses, income, accounts and stats. No ads.
+**Short description:** Your budget, simple: expenses, income, accounts and stats, in any currency.
 
 **Full description:** translate the Romanian text above line by line (the app is fully
 available in English when the phone is not in Romanian).
@@ -152,6 +157,8 @@ In this order:
 6. **Play Console**: *Ads → Yes*; update **Data safety** (device or other IDs and diagnostics,
    collected and shared with Google for advertising, encrypted in transit, with consent); update
    the privacy policy (its "Modificări / changes" section already announces this).
-7. Optional: a "No ads" in-app purchase through Google Play Billing.
+7. Ad-free version: Settings → Promo code already unlocks it (`adFree` setting, code checked
+   by hash in `src/domain/promo.ts`); show ads only when `adFree` is false. Optional later: a
+   "No ads" in-app purchase through Google Play Billing that sets the same flag.
 
 Until then the app contains no ads or analytics SDK, so the Data safety answer "No" stays true.

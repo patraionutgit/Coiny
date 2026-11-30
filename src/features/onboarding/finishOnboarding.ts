@@ -1,3 +1,4 @@
+import { getCurrency } from '@/domain/currencies';
 import type { AppDb } from '@/db/types';
 import type { Bani } from '@/domain/money';
 import { createAccount, listGroups } from '@/repositories/accounts';
@@ -53,6 +54,8 @@ export function finishOnboarding(db: AppDb, input: OnboardingInput): void {
     }
     if (input.budget && input.budget > 0) setBudget(tx, null, input.budget);
     setSetting(tx, 'profileName', input.name.trim());
+    // Keep the currency shown during onboarding (the phone's), so it does not change later.
+    setSetting(tx, 'mainCurrency', getCurrency().code);
     setSetting(tx, 'onboardingDone', true);
   });
 }

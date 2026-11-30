@@ -14,7 +14,7 @@ import { radius, spacing } from '@/ui/tokens';
 
 import { finishOnboarding } from './finishOnboarding';
 
-const toBani = (text: string) => Math.abs(parseMoney(text.replace(/\s/g, '').replace(/\./g, '')) ?? 0);
+const toBani = (text: string) => Math.abs(parseMoney(text) ?? 0);
 
 /** First run: name → accounts quick setup → optional monthly budget. */
 export function OnboardingScreen() {

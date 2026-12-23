@@ -3,6 +3,11 @@
 Versioning: a bigger feature raises the middle number (1.**x**.0), a small change or fix the last
 one (1.x.**y**).
 
+## 1.16.1 (2026-12-23)
+- Stats: a category opened from the week, year or custom range view shows that same period
+  (it always showed the month before).
+- Transactions: tapping Income or Expenses filters the list by it; tapping it again clears it.
+
 ## 1.16.0 (2026-11-30)
 - Main currency: about 40 currencies (lei, euro, dollar, pound…), chosen in Settings; new users
   get the phone's currency. Amounts follow the language's separators (1.234,56 / 1,234.56).

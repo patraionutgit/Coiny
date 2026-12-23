@@ -51,21 +51,50 @@ export function Chip({ label, selected, onPress, tone = 'dark', left }: ChipProp
   );
 }
 
-/** Small read-only pill: label on top, value below (summary pills on Transactions). */
-export function Pill({ children }: { children: ReactNode }) {
+type PillProps = {
+  children: ReactNode;
+  /** Makes the pill a toggle button. */
+  onPress?: () => void;
+  selected?: boolean;
+  /** Border and background while selected. */
+  activeColor?: string;
+  activeBackground?: string;
+  accessibilityLabel?: string;
+};
+
+/** Small pill: label on top, value below (summary pills on Transactions). */
+export function Pill({
+  children,
+  onPress,
+  selected,
+  activeColor,
+  activeBackground,
+  accessibilityLabel,
+}: PillProps) {
   const { colors } = useTheme();
+  const style = {
+    flex: 1,
+    backgroundColor: (selected && activeBackground) || colors.surface,
+    borderColor: (selected && activeColor) || colors.border,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+  };
+  if (!onPress)
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={style}>
+        {children}
+      </View>
+    );
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: colors.surface,
-        borderColor: colors.border,
-        borderWidth: 1,
-        borderRadius: radius.md,
-        paddingVertical: spacing.sm + 2,
-        paddingHorizontal: spacing.md,
-      }}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={style}>
       {children}
-    </View>
+    </Pressable>
   );
 }

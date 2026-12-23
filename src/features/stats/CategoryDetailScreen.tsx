@@ -1,13 +1,21 @@
 import { router } from 'expo-router';
-import { ArrowLeft, Ellipsis } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { percentChange } from '@/domain/budgets';
-import { formatDayHeader, monthName, monthShort } from '@/domain/dates';
+import {
+  addDays,
+  datePart,
+  formatDayHeader,
+  monthName,
+  monthShort,
+  nowLocal,
+  parseLocalDate,
+} from '@/domain/dates';
 import { formatMoney, formatPlain, parseMoney } from '@/domain/money';
-import { addMonths, lastMonths, monthRange } from '@/domain/periods';
+import { addMonths, lastMonths, monthOf, monthRange, shiftRange, type DateRange } from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getPrimaryAccount } from '@/repositories/accounts';
@@ -29,17 +37,45 @@ import { radius, spacing } from '@/ui/tokens';
 
 import { RowAmount, RowTile } from '../transactions/TransactionRowView';
 
-/** Category drill-down for a month: total, 8-month trend, budget, subcategories, transactions. */
-export function CategoryDetailScreen({ id }: { id: string }) {
+/** A period other than a month, as chosen in Stats. */
+type OtherPeriod = DateRange & { kind: 'week' | 'year' | 'range' };
+
+const shortDate = (date: string) => {
+  const { day, month } = parseLocalDate(date);
+  return `${day} ${monthShort(month)}`;
+};
+
+/** December of the year a range covers. */
+const yearEnd = (range: DateRange) => ({ year: parseLocalDate(range.start).year, month: 12 });
+
+/** A year's months without the empty ones still to come, so the line ends at the latest month. */
+function yearTrend<T extends { month: { year: number; month: number }; total: number }>(months: T[]): T[] {
+  const { year, month } = parseLocalDate(datePart(nowLocal()));
+  const isPast = (m: T) => m.month.year < year || (m.month.year === year && m.month.month <= month);
+  let end = months.length;
+  while (end > 1 && months[end - 1]?.total === 0 && !isPast(months[end - 1] as T)) end--;
+  return months.slice(0, end);
+}
+
+/**
+ * Category drill-down: total, trend, budget, subcategories, transactions. Shows the shared month,
+ * or the week, year or custom range it was opened with (`initial`).
+ */
+export function CategoryDetailScreen({ id, initial }: { id: string; initial?: OtherPeriod }) {
   const { colors, tileColor } = useTheme();
   const { width } = useWindowDimensions();
   const { month, shift } = usePeriod();
   const [budgetOpen, setBudgetOpen] = useState(false);
+  const [other, setOther] = useState(initial);
+  const isYear = other?.kind === 'year';
 
   const data = useDbQuery((d) => {
     const category = getCategory(d, id);
     if (!category) return null;
-    const range = monthRange(month, monthStartOf(d));
+    const monthStart = monthStartOf(d);
+    const range = other ?? monthRange(month, monthStart);
+    // The month the trend ends with, and whose budget is shown.
+    const anchor = other ? monthOf(addDays(other.end, -1), monthStart) : month;
     const kind = category.kind;
     const primary = getPrimaryAccount(d);
     const items = listTransactions(d, {
@@ -50,8 +86,14 @@ export function CategoryDetailScreen({ id }: { id: string }) {
     return {
       category,
       total: kindTotal(d, range, kind, id),
-      trend: monthlyTotals(d, lastMonths(month, 8), kind, monthStartOf(d), id),
-      budget: kind === 'expense' ? budgetStatusFor(d, range, id, monthStartOf(d)) : undefined,
+      // A year shows its own calendar months, like the year total in Stats.
+      trend: isYear
+        ? yearTrend(monthlyTotals(d, lastMonths(yearEnd(range), 12), kind, 1, id))
+        : monthlyTotals(d, lastMonths(anchor, 8), kind, monthStart, id),
+      budget:
+        kind === 'expense'
+          ? budgetStatusFor(d, other ? monthRange(anchor, monthStart) : range, id, monthStart)
+          : undefined,
       subs: subcategoryTotals(d, range, id),
       days: groupByDay(items),
       count: items.length,
@@ -60,9 +102,12 @@ export function CategoryDetailScreen({ id }: { id: string }) {
 
   if (!data) return <Screen title="" />;
   const { category, total, trend, budget, subs, days, count } = data;
+  const lastMonth = trend[trend.length - 1] ?? { month, total };
   const prev = trend[trend.length - 2]?.total ?? 0;
-  const change = percentChange(prev, total);
-  const prevMonth = addMonths(month, -1);
+  const change = isYear ? null : percentChange(prev, lastMonth.total);
+  const prevMonth = addMonths(lastMonth.month, -1);
+  const step = (delta: number) =>
+    other && setOther({ kind: other.kind, ...shiftRange(other.kind, other, delta) });
   const isExpense = category.kind === 'expense';
   const chartWidth = width - spacing.screenX * 2 - spacing.lg * 2;
 
@@ -75,7 +120,33 @@ export function CategoryDetailScreen({ id }: { id: string }) {
         marginBottom: spacing.md,
       }}>
       <IconButton icon={ArrowLeft} variant="plain" label={t('category.back')} onPress={() => router.back()} />
-      <MonthSwitcher month={month} onShift={shift} compact />
+      {other ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          {other.kind !== 'range' ? (
+            <IconButton
+              icon={ChevronLeft}
+              variant="plain"
+              label={isYear ? t('month.prevYear') : t('month.prev')}
+              onPress={() => step(-1)}
+            />
+          ) : null}
+          <Text variant="bodyStrong" accessibilityLiveRegion="polite" accessibilityRole="header">
+            {isYear
+              ? String(parseLocalDate(other.start).year)
+              : `${shortDate(other.start)} – ${shortDate(addDays(other.end, -1))}`}
+          </Text>
+          {other.kind !== 'range' ? (
+            <IconButton
+              icon={ChevronRight}
+              variant="plain"
+              label={isYear ? t('month.nextYear') : t('month.next')}
+              onPress={() => step(1)}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <MonthSwitcher month={month} onShift={shift} compact />
+      )}
       <IconButton
         icon={Ellipsis}
         variant="plain"
@@ -127,7 +198,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
 
         <Card style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text variant="sectionTitle">{t('category.last8')}</Text>
+            <Text variant="sectionTitle">{isYear ? t('category.byMonth') : t('category.last8')}</Text>
             {change !== null ? (
               <Text
                 variant="captionMedium"
@@ -149,10 +220,10 @@ export function CategoryDetailScreen({ id }: { id: string }) {
               paddingVertical: 6,
             }}>
             <Text variant="caption" color="onDark" style={{ fontSize: 11 }}>
-              {monthName(month.month)}
+              {monthName(lastMonth.month.month)}
             </Text>
             <Text variant="caption" weight="700" color="onDark" tabular>
-              {formatMoney(total)}
+              {formatMoney(lastMonth.total)}
             </Text>
           </View>
           <AreaChart
@@ -163,7 +234,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
           />
         </Card>
 
-        {isExpense ? (
+        {isExpense && !other ? (
           budget ? (
             <Pressable accessibilityRole="button" onPress={() => setBudgetOpen(true)}>
               <Card style={{ gap: spacing.md }}>
@@ -232,7 +303,10 @@ export function CategoryDetailScreen({ id }: { id: string }) {
             {t('category.transactions')}
           </Text>
           {days.length === 0 ? (
-            <EmptyState emoji={category.emoji} text={t('category.empty')} />
+            <EmptyState
+              emoji={category.emoji}
+              text={other ? t('category.emptyPeriod') : t('category.empty')}
+            />
           ) : (
             <Card padded={false}>
               {days.flatMap((day) =>
@@ -267,7 +341,7 @@ export function CategoryDetailScreen({ id }: { id: string }) {
           )}
         </View>
 
-        {isExpense && !budget ? (
+        {isExpense && !budget && !other ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => setBudgetOpen(true)}

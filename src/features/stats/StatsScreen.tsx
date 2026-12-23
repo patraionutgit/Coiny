@@ -15,7 +15,15 @@ import {
 } from '@/domain/dates';
 import { percentChange } from '@/domain/budgets';
 import { formatMoney, spokenMoney } from '@/domain/money';
-import { addMonths, lastMonths, monthRange, weekRange, yearRange, type DateRange } from '@/domain/periods';
+import {
+  addMonths,
+  lastMonths,
+  monthRange,
+  weekRange,
+  yearRange,
+  type DateRange,
+  type PeriodKind,
+} from '@/domain/periods';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getSettings } from '@/repositories/settings';
@@ -35,7 +43,6 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
 
-type PeriodKind = 'week' | 'month' | 'year' | 'range';
 type Kind = 'expense' | 'income';
 
 const shortDate = (d: LocalDate) => {
@@ -161,7 +168,16 @@ export function StatsScreen() {
                 key={c.categoryId}
                 accessibilityRole="button"
                 accessibilityLabel={`${c.name}: ${spokenMoney(c.amount)}, ${c.percent}%`}
-                onPress={() => router.push({ pathname: '/category/[id]', params: { id: c.categoryId } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/category/[id]',
+                    // The category opens on the same period (a month is shared through usePeriod).
+                    params:
+                      period === 'month'
+                        ? { id: c.categoryId }
+                        : { id: c.categoryId, period, start: range.start, end: range.end },
+                  })
+                }
                 style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                 <View
                   style={{

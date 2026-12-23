@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDbQuery } from '@/db/DatabaseProvider';
 import { addDays, datePart, nowLocal, type LocalDate } from '@/domain/dates';
 import { monthOf, monthRange, type MonthKey } from '@/domain/periods';
-import { activeFilterCount, isFiltering, matchesFilter, type TxnFilter } from '@/domain/search';
+import { activeFilterCount, isFiltering, matchesFilter, toggleType, type TxnFilter } from '@/domain/search';
 import { summarize, type View as TxnView } from '@/domain/transfers';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
@@ -106,6 +106,13 @@ export function TransactionsScreen() {
     const split = !allMonths && range.start <= today && today < range.end;
     const upcoming = split ? items.filter((item) => isUpcoming(item, today)) : [];
     const past = split ? items.filter((item) => !isUpcoming(item, today)) : items;
+    // Income and Expenses keep both totals while one of them filters the list, so the other can
+    // still be tapped.
+    const typeFiltered = filter.type === 'income' || filter.type === 'expense';
+    const summaryFilter: TxnFilter = typeFiltered ? { ...filter, type: 'all' } : filter;
+    const counted = typeFiltered
+      ? all.filter((item) => matchesFilter(item, summaryFilter) && !(split && isUpcoming(item, today)))
+      : past;
     const countedRange = split ? { start: range.start, end: addDays(today, 1) } : range;
     const currentMonth = monthOf(today, startDay);
     const categories = [...listCategoryTree(d, 'expense'), ...listCategoryTree(d, 'income')];
@@ -126,8 +133,8 @@ export function TransactionsScreen() {
       range,
       weekStart: settings.weekStart,
       monthRows: segment === 'monthly' ? monthRows : [],
-      summary: filtering
-        ? summarize(past, view, settings.includeTransfersInBalance)
+      summary: isFiltering(summaryFilter)
+        ? summarize(counted, view, settings.includeTransfersInBalance)
         : periodSummary(d, countedRange, view, settings.includeTransfersInBalance),
       upcoming: {
         count: upcoming.length,
@@ -138,17 +145,15 @@ export function TransactionsScreen() {
       listItems: allMonths ? items : past,
       accountName: listAccountsWithBalances(d).find((a) => a.id === filter.accountId)?.name ?? '',
       categoryName: categories.find((c) => c.id === filter.categoryId)?.name ?? '',
+      categoryKind: categories.find((c) => c.id === filter.categoryId)?.kind ?? null,
     };
   });
   const filterCount = activeFilterCount(filter);
-  const typeLabel =
-    filter.type === 'expense'
-      ? t('filters.expenses')
-      : filter.type === 'income'
-        ? t('filters.incomes')
-        : t('filters.transfers');
   const activeChips: { key: string; label: string; clear: Partial<TxnFilter> }[] = [];
-  if (filter.type !== 'all') activeChips.push({ key: 'type', label: typeLabel, clear: { type: 'all' } });
+  // Income and Expenses show as the highlighted summary pill; a chip would push the pill away
+  // from the finger that is about to tap it again.
+  if (filter.type === 'transfer')
+    activeChips.push({ key: 'type', label: t('filters.transfers'), clear: { type: 'all' } });
   if (filter.accountId)
     activeChips.push({ key: 'account', label: data.accountName, clear: { accountId: null } });
   if (filter.categoryId)
@@ -328,7 +333,11 @@ export function TransactionsScreen() {
           { value: 'monthly', label: t('transactions.monthly') },
         ]}
       />
-      <SummaryPills summary={data.summary} />
+      <SummaryPills
+        summary={data.summary}
+        activeType={filter.type === 'income' || filter.type === 'expense' ? filter.type : null}
+        onToggleType={(type) => setFilter(toggleType(filter, type, data.categoryKind))}
+      />
       {data.upcoming.count > 0 && segment !== 'monthly' ? (
         <UpcomingCard
           count={data.upcoming.count}
@@ -347,6 +356,8 @@ export function TransactionsScreen() {
           <FlashList
             ref={listRef}
             data={segment === 'list' || allMonths ? entries : []}
+            // Otherwise clearing a filter scrolls to wherever the filtered rows end up.
+            maintainVisibleContentPosition={{ disabled: true }}
             keyExtractor={(e) => e.key}
             getItemType={(e) => e.kind}
             ListHeaderComponent={header}

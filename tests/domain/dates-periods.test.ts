@@ -14,6 +14,7 @@ import {
   lastMonths,
   monthOf,
   monthRange,
+  shiftRange,
   weekRange,
   yearRange,
 } from '@/domain/periods';
@@ -90,5 +91,14 @@ describe('periods', () => {
       { year: 2026, month: 1 },
       { year: 2026, month: 2 },
     ]);
+  });
+});
+
+describe('shiftRange', () => {
+  it('moves a week or a year; a custom range stays', () => {
+    const week = weekRange('2026-12-30');
+    expect(shiftRange('week', week, 1)).toEqual(weekRange('2027-01-06'));
+    expect(shiftRange('year', yearRange(2026), -1)).toEqual(yearRange(2025));
+    expect(shiftRange('range', week, 1)).toEqual(week);
   });
 });

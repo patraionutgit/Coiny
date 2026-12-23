@@ -11,7 +11,7 @@ The store listing texts below are in Romanian because that is the listing langua
 | Package (application id) | `com.coiny.budgettracker` |
 | Play name | **Coiny: Budget Tracker** (21/30 characters) |
 | Launcher name | Coiny |
-| Version | `version` in `app.json` (see `docs/CHANGELOG.md`), `android.versionCode` 1 (raise it for every upload) |
+| Version | `version` in `app.json` (see `docs/CHANGELOG.md`), `android.versionCode` (raise it for every upload) |
 | Category | Finance |
 | Price | Free (a free app can never become paid) |
 

@@ -139,6 +139,16 @@ export function yearRange(year: number): DateRange {
   return { start: toLocalDate(year, 1, 1), end: toLocalDate(year + 1, 1, 1) };
 }
 
+/** The kinds of period shown in Stats; 'range' is a custom one. */
+export type PeriodKind = 'week' | 'month' | 'year' | 'range';
+
+/** The week or year `delta` steps away from a range (a custom range does not move). */
+export function shiftRange(kind: 'week' | 'year' | 'range', range: DateRange, delta: number): DateRange {
+  if (kind === 'week') return { start: addDays(range.start, delta * 7), end: addDays(range.end, delta * 7) };
+  if (kind === 'year') return yearRange(parseLocalDate(range.start).year + delta);
+  return range;
+}
+
 export function inRange(date: LocalDate, range: DateRange): boolean {
   return date >= range.start && date < range.end;
 }

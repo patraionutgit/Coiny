@@ -37,6 +37,19 @@ export function isFiltering(f: TxnFilter): boolean {
   return f.query.trim() !== '' || activeFilterCount(f) > 0;
 }
 
+/**
+ * Tapping Income or Expenses in the summary: shows only that type, or everything again when it
+ * is already on. A chosen category of the other kind is dropped, since it would match nothing.
+ */
+export function toggleType(
+  f: TxnFilter,
+  type: 'income' | 'expense',
+  categoryKind: 'income' | 'expense' | null,
+): TxnFilter {
+  if (f.type === type) return { ...f, type: 'all' };
+  return { ...f, type, categoryId: categoryKind === type ? f.categoryId : null };
+}
+
 function matchesToken(item: Searchable, token: string): boolean {
   const texts = [
     item.vendorName,

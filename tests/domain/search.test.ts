@@ -1,4 +1,11 @@
-import { activeFilterCount, isFiltering, matchesFilter, NO_FILTER, type Searchable } from '@/domain/search';
+import {
+  activeFilterCount,
+  isFiltering,
+  matchesFilter,
+  NO_FILTER,
+  toggleType,
+  type Searchable,
+} from '@/domain/search';
 
 const lidl: Searchable = {
   type: 'expense',
@@ -71,5 +78,20 @@ describe('filters', () => {
     expect(isFiltering(NO_FILTER)).toBe(false);
     expect(isFiltering(q(' '))).toBe(false);
     expect(activeFilterCount({ ...NO_FILTER, type: 'expense', accountId: 'card' })).toBe(2);
+  });
+});
+
+describe('toggleType', () => {
+  it('turns a type on, switches it and clears it when tapped again', () => {
+    const income = toggleType(NO_FILTER, 'income', null);
+    expect(income.type).toBe('income');
+    expect(toggleType(income, 'expense', null).type).toBe('expense');
+    expect(toggleType(income, 'income', null)).toEqual(NO_FILTER);
+  });
+
+  it('keeps the category only when it is of the tapped type', () => {
+    const filter = { ...NO_FILTER, categoryId: 'food' };
+    expect(toggleType(filter, 'expense', 'expense').categoryId).toBe('food');
+    expect(toggleType(filter, 'income', 'expense').categoryId).toBeNull();
   });
 });

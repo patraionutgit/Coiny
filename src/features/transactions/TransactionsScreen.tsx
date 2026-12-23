@@ -12,6 +12,7 @@ import { addDays, datePart, nowLocal, type LocalDate } from '@/domain/dates';
 import { monthOf, monthRange, type MonthKey } from '@/domain/periods';
 import { activeFilterCount, isFiltering, matchesFilter, toggleType, type TxnFilter } from '@/domain/search';
 import { summarize, type View as TxnView } from '@/domain/transfers';
+import { useAdRoom } from '@/features/ads/useAdRoom';
 import { usePeriod } from '@/features/period/store';
 import { t } from '@/i18n';
 import { getPrimaryAccount, listAccountsWithBalances } from '@/repositories/accounts';
@@ -71,6 +72,7 @@ function flatten(items: TransactionListItem[]): ListEntry[] {
 export function TransactionsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const adRoom = useAdRoom();
   const toast = useToast();
   const { month, shift, setMonth } = usePeriod();
   const highlightId = useHighlight((s) => s.id);
@@ -395,7 +397,7 @@ export function TransactionsScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               paddingHorizontal: spacing.screenX,
-              paddingBottom: sizes.tabBarHeight + insets.bottom + spacing.xxxl,
+              paddingBottom: sizes.tabBarHeight + insets.bottom + adRoom + spacing.xxxl,
             }}
             renderItem={({ item: entry }) =>
               entry.kind === 'header' ? (

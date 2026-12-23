@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { settings } from '@/db/schema';
 import type { AppDb } from '@/db/types';
+import { NEW_PACING, type AdPacing } from '@/domain/adPacing';
 
 import type { LanguageChoice } from '@/i18n';
 
@@ -32,6 +33,8 @@ export type Settings = {
   appLock: boolean;
   /** Ad-free version unlocked (by a promo code). */
   adFree: boolean;
+  /** Transactions added so far, for the full-screen ad. */
+  adPacing: AdPacing;
   /** Daily reminder time ("21:00"); null = off. */
   reminderTime: string | null;
 };
@@ -54,6 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   appLock: false,
   reminderTime: null,
   adFree: false,
+  adPacing: NEW_PACING,
 };
 
 type Key = keyof Settings;

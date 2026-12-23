@@ -1,6 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { router } from 'expo-router';
 import { ChartPie, House, List, Plus, WalletCards, type LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { t, type StringKey } from '@/i18n';
@@ -24,9 +25,12 @@ export function BottomNav({
   navigateToTab,
   insets,
   onTabPress,
+  footer,
 }: BottomTabBarProps & {
   /** Called before switching, with the tab name (Home resets to the current month). */
   onTabPress?: (name: string) => void;
+  /** Shown under the tabs (the ad banner). */
+  footer?: ReactNode;
 }) {
   const { colors } = useTheme();
 
@@ -92,20 +96,25 @@ export function BottomNav({
         left: 0,
         right: 0,
         bottom: 0,
-        height: sizes.tabBarHeight + insets.bottom + spacing.sm,
-        paddingTop: spacing.sm,
-        paddingHorizontal: spacing.sm,
         paddingBottom: insets.bottom,
         backgroundColor: colors.surface,
         borderTopWidth: 1,
         borderTopColor: colors.border,
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        alignItems: 'flex-start',
       }}>
-      {items.slice(0, middle)}
-      {fab}
-      {items.slice(middle)}
+      <View
+        style={{
+          height: sizes.tabBarHeight + spacing.sm,
+          paddingTop: spacing.sm,
+          paddingHorizontal: spacing.sm,
+          flexDirection: 'row',
+          justifyContent: 'space-around',
+          alignItems: 'flex-start',
+        }}>
+        {items.slice(0, middle)}
+        {fab}
+        {items.slice(middle)}
+      </View>
+      {footer}
     </View>
   );
 }

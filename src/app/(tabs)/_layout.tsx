@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useEffect } from 'react';
 
 import { db, useDbQuery } from '@/db/DatabaseProvider';
+import { AdBanner } from '@/features/ads/AdBanner';
 import { usePeriod } from '@/features/period/store';
 import { listAccountsWithBalances } from '@/repositories/accounts';
 import { getSettings } from '@/repositories/settings';
@@ -26,6 +27,7 @@ export default function TabsLayout() {
       tabBar={(props) => (
         <BottomNav
           {...props}
+          footer={<AdBanner />}
           onTabPress={(name) => {
             // Tapping Home or Transactions (also when already there) brings back the current month.
             if (name === 'index' || name === 'transactions')

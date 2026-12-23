@@ -8,6 +8,7 @@ import { db, useDbQuery } from '@/db/DatabaseProvider';
 import { addDays, datePart, formatDayHeader, nowLocal, parseLocalDate, type LocalDate } from '@/domain/dates';
 import { t } from '@/i18n';
 import { monthOf } from '@/domain/periods';
+import { countTransactionAdded } from '@/features/ads/fullScreenAd';
 import { usePeriod } from '@/features/period/store';
 import { getPrimaryAccount } from '@/repositories/accounts';
 import { monthStartOf } from '@/repositories/monthStart';
@@ -51,6 +52,7 @@ export function CopySheet({ id }: { id: string }) {
   const submit = () => {
     if (!selected || !item) return;
     const newId = copyTransactionToDate(db, item.id, selected);
+    countTransactionAdded();
     usePeriod.getState().setMonth(monthOf(selected, monthStartOf(db)));
     setHighlight(newId);
     toast({ message: t('copy.done', { day: dayLabel(selected) }) });

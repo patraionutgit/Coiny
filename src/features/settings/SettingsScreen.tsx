@@ -9,6 +9,8 @@ import { pickBackup, restoreBackup, shareBackup, shareCsv } from '@/features/dat
 import { canUseAppLock, unlockWithDevice } from '@/features/lock/AppLock';
 import { allowNotifications } from '@/features/reminders/reminders';
 import { parseTime, formatTime } from '@/domain/time';
+import { openAdPrivacyOptions } from '@/features/ads/consent';
+import { useAds } from '@/features/ads/store';
 import { usePeriod } from '@/features/period/store';
 import { getCurrency } from '@/domain/currencies';
 import { unlocksAdFree } from '@/domain/promo';
@@ -87,6 +89,7 @@ export function SettingsScreen() {
   const [prompt, setPrompt] = useState<'name' | 'monthStart' | 'reminder' | 'promo' | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const currency = getCurrency();
+  const adPrivacy = useAds((s) => s.privacyOptions);
   const setReminder = async (time: string | null) => {
     if (time && !(await allowNotifications())) {
       Alert.alert(t('settings.reminder'), t('settings.reminderDenied'));
@@ -306,6 +309,16 @@ export function SettingsScreen() {
           />
         </Section>
         <Section title={t('settings.about')}>
+          {adPrivacy && !settings.adFree ? (
+            <Row
+              label={t('settings.adPrivacy')}
+              onPress={() =>
+                openAdPrivacyOptions().catch(() =>
+                  Alert.alert(t('settings.adPrivacy'), t('settings.adPrivacyFailed')),
+                )
+              }
+            />
+          ) : null}
           <Row label={t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })} />
         </Section>
       </View>

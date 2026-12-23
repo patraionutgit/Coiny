@@ -1,7 +1,7 @@
 # Coiny on Google Play
 
-Everything needed for the first release (free, no ads yet) and the plan for adding an ad later.
-The listing and the app never promise "no ads", since ads will come.
+Everything needed to release on Google Play, and the steps for the ads (§8).
+The listing and the app never promise "no ads".
 The store listing texts below are in Romanian because that is the listing language.
 
 ## 1. App identity (cannot change after the first upload)
@@ -62,14 +62,14 @@ recreate it (see README).
   `patraionutgit/coiny-privacy` repository, which holds only this page). Keep it in sync with
   `docs/privacy-policy.html`: copy the file there as `index.html` and push.
 - **Contact email** (store listing and policy): patraionut16@gmail.com.
-- **Ads**: *No, my app does not contain ads* (changes when the ad is added, see §8).
+- **Ads**: *No* up to 1.16.x; *Yes* from 1.17.0 (see §8, also for Data safety).
 - **App access**: *All functionality is available without special access* (no login).
 - **Content rating** (IARC): category *Utility / Productivity / Other*; "No" to violence,
   sexuality, language, drugs, gambling, user interaction, location sharing and digital
   purchases. Expected result: PEGI 3 / Everyone.
 - **Target audience**: **18+** (a money app; this keeps it outside the Families policy, which
   would restrict ads later).
-- **Data safety**:
+- **Data safety** (up to 1.16.x; for ads see §8):
   - *Does your app collect or share any of the required user data types?* → **No**. Data stays
     on the phone; the app sends nothing over the internet.
   - Backup / CSV export only goes where the user chooses in the share menu, so it is not
@@ -87,8 +87,8 @@ recreate it (see README).
 
 **Full description:**
 
-> Coiny te ajută să vezi clar unde se duc banii, fără conturi și fără să-ți
-> trimită datele nicăieri: totul rămâne pe telefonul tău.
+> Coiny te ajută să vezi clar unde se duc banii, fără să-ți faci cont:
+> tranzacțiile și soldurile tale rămân pe telefonul tău.
 >
 > ✏️ Adaugi o cheltuială în câteva secunde: sumă, categorie, vânzător, gata. Favoritele și
 > copierea unei tranzacții fac lucrurile repetitive și mai rapide.
@@ -140,25 +140,38 @@ The Play version is signed with a different key than the APK installed now, so A
 install it over it. Before: **Setări → Backup** in the old app, uninstall, install from Play,
 then **Setări → Restaurează** (or start from scratch).
 
-## 8. Plan for the ad (later)
+## 8. Ads (from 1.17.0)
 
-In this order:
+- **Banner** (320 × 50) under the bottom bar, on the four main tabs (`src/features/ads`), for everyone
+  without the promo code. Its room is given back when there is no ad.
+- **Full-screen** (interstitial) after saving a transaction and closing the add sheet: at most one
+  a day, from the second transaction added that day, never for the first 20 transactions a user
+  adds by hand (`src/domain/adPacing.ts`). If it is not loaded in time, it is skipped.
 
-1. **AdMob account** linked to the Play Console account; an AdMob app for
-   `com.coiny.budgettracker` and a single ad unit (adaptive banner).
-2. **Library** `react-native-google-mobile-ads` (install with `npx expo install`, add its config
-   plugin with the AdMob App ID to `app.json`). Needs a new build, not just an update.
-3. **GDPR consent** (required in the EU): Google's UMP consent form on first launch, through the
-   same library; ads load only after an answer (declined = non-personalised ads).
-4. **Placement**: one discreet banner at the bottom of **Statistici** and **Conturi**. Never on
-   the add sheet, on Acasă or over data; no full-screen ads.
-5. **app-ads.txt**: the file AdMob provides, at the root of the website set as "Website" in the
-   Play listing (can be the same site as the privacy policy).
-6. **Play Console**: *Ads → Yes*; update **Data safety** (device or other IDs and diagnostics,
-   collected and shared with Google for advertising, encrypted in transit, with consent); update
-   the privacy policy (its "Modificări / changes" section already announces this).
-7. Ad-free version: Settings → Promo code already unlocks it (`adFree` setting, code checked
-   by hash in `src/domain/promo.ts`); show ads only when `adFree` is false. Optional later: a
-   "No ads" in-app purchase through Google Play Billing that sets the same flag.
+Ads load only after the consent step, and never in the ad-free version or while the app is locked.
 
-Until then the app contains no ads or analytics SDK, so the Data safety answer "No" stays true.
+**The code uses Google's test ids. Do not upload a build until these steps are done:**
+
+1. **AdMob account**, then an app (Android) and two ad units, *Banner* and
+   *Interstitial*. Put the app id
+   (`ca-app-pub-…~…`) in `app.json` (`androidAppId`) and the unit ids (`ca-app-pub-…/…`) in
+   `src/features/ads/config.ts`, then run prebuild (§3).
+2. **AdMob → Privacy & messaging**: publish a *European regulations* message for the app. Without
+   it no ad is shown in the EU.
+3. **AdMob → Blocking controls**: block gambling, loans and get-rich-quick categories (they fit
+   badly next to someone's budget).
+4. **Privacy policy**: publish `docs/privacy-policy.html` (already describes the ads) as
+   `index.html` in `coiny-privacy`, together with the release.
+5. **Play Console → App content**: *Ads → Yes*; *Advertising ID → Yes, Advertising*; **Data safety**
+   as Google documents for the Mobile Ads SDK (approximate location from the IP address, app
+   interactions, diagnostics, device or other ids: collected and shared, for advertising and
+   analytics, encrypted in transit).
+6. **app-ads.txt**: the line AdMob gives, at the root of the domain set as "Website" in the Play
+   listing. GitHub Pages project sites have a path (`/coiny-privacy/`), so it needs a root site
+   (e.g. a `patraionutgit.github.io` repository).
+
+Never tap the real ads on your own phone: AdMob can close the account for it. Add the phone as a test
+device in AdMob first.
+
+Placement risk: AdMob warns against ads right next to buttons (accidental taps). The banner has its
+own strip under the bar; if AdMob reports invalid clicks, increase the gap or move it.

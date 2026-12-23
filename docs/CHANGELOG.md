@@ -3,6 +3,13 @@
 Versioning: a bigger feature raises the middle number (1.**x**.0), a small change or fix the last
 one (1.x.**y**).
 
+## 1.17.0 (unreleased)
+- Ads: one banner under the bottom bar (Google AdMob), after Google's consent form where the law
+  requires it, and a full-screen ad at most once a day: from the second transaction added that
+  day, never for a user's first 20. The promo code removes both. Settings →
+  Ad privacy choices changes the consent.
+- Settings: Done in the name and promo code sheets works on the first tap with the keyboard open.
+
 ## 1.16.1 (2026-12-23)
 - Stats: a category opened from the week, year or custom range view shows that same period
   (it always showed the month before).

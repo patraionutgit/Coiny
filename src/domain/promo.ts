@@ -1,6 +1,5 @@
 /**
- * Promo codes. A valid code unlocks the ad-free version (the app has no ads yet; the flag is
- * saved now so it already applies when ads are added).
+ * Promo codes. A valid code unlocks the ad-free version (the `adFree` setting).
  *
  * Only a hash of each code is kept, so the codes do not appear as plain text in the app.
  */

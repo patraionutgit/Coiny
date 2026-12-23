@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAdRoom } from '@/features/ads/useAdRoom';
+
 import { Text } from './Text';
 import { useTheme } from './theme';
 import { sizes, spacing } from './tokens';
@@ -21,7 +23,7 @@ type Props = {
 export function Screen({ title, actions, header, scroll = true, children, contentStyle }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottomRoom = sizes.tabBarHeight + insets.bottom + spacing.xxl;
+  const bottomRoom = sizes.tabBarHeight + insets.bottom + useAdRoom() + spacing.xxl;
 
   const head =
     header ??
@@ -61,7 +63,10 @@ export function Screen({ title, actions, header, scroll = true, children, conten
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[padding, contentStyle]} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[padding, contentStyle]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled">
           {body}
         </ScrollView>
       ) : (

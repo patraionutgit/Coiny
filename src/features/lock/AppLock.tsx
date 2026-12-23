@@ -1,6 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Lock } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDbQuery } from '@/db/DatabaseProvider';
@@ -9,6 +9,8 @@ import { getSettings } from '@/repositories/settings';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { radius, spacing } from '@/ui/tokens';
+
+import { useIsLocked } from './lockState';
 
 /** Away longer than this → locked again on return. */
 const RELOCK_AFTER_MS = 30_000;
@@ -48,6 +50,7 @@ export function AppLock({ children }: { children: ReactNode }) {
   // it on does not lock the running session.
   const [lockedFlag, setLockedFlag] = useState(enabled);
   const locked = enabled && lockedFlag;
+  useLayoutEffect(() => useIsLocked.setState({ locked }), [locked]);
   const authenticating = useRef(false);
   const leftAt = useRef<number | null>(null);
 

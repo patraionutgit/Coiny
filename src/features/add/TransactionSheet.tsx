@@ -1,6 +1,6 @@
 import { router, usePreventRemove } from 'expo-router';
 import { CalendarDays, Copy, RefreshCw, Star, Trash2, X } from 'lucide-react-native';
-import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,6 +30,11 @@ import { bankText, hasExtraInput, useDraft } from './draft';
 import { FieldPill, NoteField, VendorField } from './fields';
 import { Keypad } from './Keypad';
 import { AccountPickerSheet, DateTimeSheet } from './pickers';
+import {
+  countTransactionAdded,
+  prepareFullScreenAd,
+  showFullScreenAdIfDue,
+} from '@/features/ads/fullScreenAd';
 import { deleteWithChoice } from '@/features/transactions/deleteFlow';
 
 import { FavoritesRow, favoriteToDraft } from './favorites';
@@ -53,6 +58,9 @@ function defaultTransferAccounts(accounts: readonly AccountWithBalance[]) {
 /** Loads the draft for a new or existing transaction once. */
 function useInitDraft(editingId: string | undefined, initialType: TransactionType) {
   const [sessionId] = useState(() => `${Date.now()}-${Math.random()}`);
+  // Ready by the time the transaction is saved, if an ad is due then.
+  useEffect(() => prepareFullScreenAd(), []);
+
   // Fills the shared draft store before the sheet paints.
   useLayoutEffect(() => {
     const reset = useDraft.getState().reset;
@@ -206,11 +214,13 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
       return;
     }
     try {
+      const adding = !draft.editingId;
       if (draft.editingId) updateTransaction(db, draft.editingId, check.input);
       else if (draft.repeat)
         createRecurring(db, check.input, draft.repeat, draft.installments, datePart(nowLocal()));
       else createTransaction(db, check.input);
       setSetting(db, 'lastUsedAccountId', check.input.accountId);
+      if (adding) countTransactionAdded();
     } catch (e) {
       console.error('Saving transaction failed', e);
       toast({ message: t('add.saveFailed') });
@@ -232,8 +242,10 @@ export function TransactionSheet({ editingId, initialType = 'expense' }: Props) 
       draft.clearForNext();
       setError(null);
       setPickerOpen(false);
+      prepareFullScreenAd();
     } else {
       leave();
+      if (!draft.editingId) showFullScreenAdIfDue();
     }
   };
 

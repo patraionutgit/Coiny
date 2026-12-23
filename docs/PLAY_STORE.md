@@ -150,12 +150,12 @@ then **Setări → Restaurează** (or start from scratch).
 
 Ads load only after the consent step, and never in the ad-free version or while the app is locked.
 
-**The code uses Google's test ids. Do not upload a build until these steps are done:**
+The real AdMob ids are in the code since 23 Dec 2026; development builds use Google's test units.
 
-1. **AdMob account**, then an app (Android) and two ad units, *Banner* and
-   *Interstitial*. Put the app id
-   (`ca-app-pub-…~…`) in `app.json` (`androidAppId`) and the unit ids (`ca-app-pub-…/…`) in
-   `src/features/ads/config.ts`, then run prebuild (§3).
+**Do not upload a build until these steps are done:**
+
+1. ~~AdMob account, app and the two ad units~~ (done). The app id is `androidAppId` in `app.json`
+   (run prebuild after changing it, §3), the unit ids are in `src/features/ads/config.ts`.
 2. **AdMob → Privacy & messaging**: publish a *European regulations* message for the app. Without
    it no ad is shown in the EU.
 3. **AdMob → Blocking controls**: block gambling, loans and get-rich-quick categories (they fit

@@ -59,6 +59,9 @@ SplashScreen.preventAutoHideAsync();
 // The phone's language until the saved choice is read (e.g. for a database error message).
 setLanguage(resolveLanguage('system', getLocales()[0]?.languageCode));
 
+/** Keeps the tabs under a screen opened by a link (the home screen widget), so Back works. */
+export const unstable_settings = { anchor: '(tabs)' };
+
 const sheetOptions = { presentation: 'transparentModal', animation: 'slide_from_bottom' } as const;
 
 function RootStack() {

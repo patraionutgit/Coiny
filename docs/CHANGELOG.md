@@ -3,7 +3,10 @@
 Versioning: a bigger feature raises the middle number (1.**x**.0), a small change or fix the last
 one (1.x.**y**).
 
-## 1.17.0 (unreleased)
+## 1.18.0 (unreleased)
+- Android home screen widget (1x1): one tap opens a new expense, also when the app is closed.
+
+## 1.17.0 (2026-12-23)
 - Ads: one banner under the bottom bar (Google AdMob), after Google's consent form where the law
   requires it, and a full-screen ad at most once a day: from the second transaction added that
   day, never for a user's first 20. The promo code removes both. Settings →

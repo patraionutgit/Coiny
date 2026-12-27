@@ -2,7 +2,7 @@
   "expo": {
     "name": "Coiny",
     "slug": "coiny",
-    "version": "1.17.0",
+    "version": "1.18.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "coiny",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.coiny.budgettracker",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#6C5CE7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -53,6 +53,7 @@
       ],
       "./plugins/withReleaseSigning",
       "./plugins/withKeepRules",
+      "./plugins/withAddExpenseWidget",
       "expo-localization",
       [
         "react-native-google-mobile-ads",

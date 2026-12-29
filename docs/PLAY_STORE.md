@@ -150,7 +150,18 @@ then **Setări → Restaurează** (or start from scratch).
 
 Ads load only after the consent step, and never in the ad-free version or while the app is locked.
 
-The real AdMob ids are in the code since 23 Dec 2026; development builds use Google's test units.
+Real or test ads: one switch, `REAL_ADS` in `src/features/ads/config.ts`. Since 1.18.1 it is `false`
+(closed testing): Play builds show only Google's test ads. 1.17.0 and 1.18.0 use the real units.
+Development builds always use the test units. The AdMob app id stays the real one, because the
+consent form depends on it.
+
+**Before the public launch:**
+
+1. Set `REAL_ADS = true`.
+2. Raise `version` and `android.versionCode` in `app.json` (and `version` in `package.json` and
+   `package-lock.json`), and add the changelog entry.
+3. Run prebuild and build a new AAB (§3). Never promote a closed testing build made with
+   `REAL_ADS = false` to production: it would earn nothing.
 
 **Do not upload a build until these steps are done:**
 

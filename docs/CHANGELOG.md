@@ -3,6 +3,10 @@
 Versioning: a bigger feature raises the middle number (1.**x**.0), a small change or fix the last
 one (1.x.**y**).
 
+## 1.18.1 (2026-12-29)
+- Closed testing: release builds show only Google's test ads (`REAL_ADS = false` in
+  `src/features/ads/config.ts`). Real ads return at the public launch.
+
 ## 1.18.0 (2026-12-27)
 - Android home screen widget (1x1): one tap opens a new expense, also when the app is closed.
 
